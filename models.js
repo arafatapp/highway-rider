@@ -1,0 +1,288 @@
+/* Highway Rider — 3D models: bikes, riders and traffic.
+   Everything is built from code (no model files), so the whole game stays small. */
+(function(){
+'use strict';
+const T=THREE;
+const V=(x,y,z)=>new T.Vector3(x,y,z);
+const C=h=>new T.Color(h).convertSRGBToLinear();
+function std(h,o){const m=new T.MeshStandardMaterial(Object.assign({roughness:.5,metalness:.1},o||{}));m.color=C(h);return m;}
+function glow(h){const m=new T.MeshBasicMaterial({toneMapped:false});m.color=C(h);return m;}
+
+/* ---------- shop data ---------- */
+const BIKES=[
+ {id:'scout',  name:'Scout 150',   kind:'Commuter',  price:0,     top:52,acc:9.5, grip:13,  tank:.8, paints:[0xc62828,0x1e63c8,0x26262b,0xf2f0ea]},
+ {id:'volt',   name:'Volt 250',    kind:'Street',    price:800,   top:58,acc:11,  grip:14,  tank:.9, paints:[0xffcf3a,0x8fd13c,0xff7a1a,0x6e7380]},
+ {id:'blaze',  name:'Blaze R3',    kind:'Sport',     price:2000,  top:66,acc:10.5,grip:12.5,tank:1,  paints:[0xff4b2b,0x1f5fd6,0x1c1c22,0xf2f0ea]},
+ {id:'fox',    name:'Desert Fox',  kind:'Adventure', price:3500,  top:61,acc:11.5,grip:15.5,tank:1.2,paints:[0xd9a85b,0xff7a1a,0xeeeeee,0x5d6b3a]},
+ {id:'ghost',  name:'Ghost 900',   kind:'Tourer',    price:5000,  top:70,acc:10.5,grip:13,  tank:1.6,paints:[0xe9e6f2,0xa7adb8,0x1b2a4a,0x7a1f2b]},
+ {id:'thunder',name:'Thunder V2',  kind:'Cruiser',   price:7500,  top:64,acc:13.5,grip:11.5,tank:1.2,paints:[0x141416,0x8b0f1a,0x0f6b6b,0xeadfc8]},
+ {id:'viper',  name:'Viper 1000RR',kind:'Superbike', price:12000, top:80,acc:12,  grip:13.5,tank:1.2,paints:[0x2bd156,0xe0262f,0x1d4fd8,0x16161a]},
+ {id:'neon',   name:'Neon X',      kind:'Electric',  price:20000, top:88,acc:15,  grip:15,  tank:1.5,paints:[0x2fd6ff,0xff3ad0,0x9dff3a,0xffb020]}];
+const RIDERS=[
+ {id:'rafi',  name:'Rafi',  price:0,    f:false,suit:'jacket',second:0x2a3550,visor:0x1a2030,glove:0x2a2a2e,boot:0x5a3b26,extra:'',      suits:[0x2f5fd0,0xc0392b,0x2d8a4e,0x2b2b30,0xe67e22,0x7d3c98,0xd8d4cc,0x1abc9c],helms:[0x1d1d22,0xf2f0ea,0xc0392b,0x2f5fd0,0xf1c40f,0x16a085,0x8e44ad,0x7f8c8d]},
+ {id:'nila',  name:'Nila',  price:600,  f:true, suit:'race',  second:0xf4f1ea,visor:0x0f3a4a,glove:0xf4f1ea,boot:0x1f1f24,extra:'tail',  suits:[0x18b5a8,0x2f5fd0,0x8e44ad,0xe74c3c,0x2b2b30,0xf39c12,0x27ae60,0xff6fa8],helms:[0xf4f1ea,0x18b5a8,0x1d1d22,0xff6fa8,0x2f5fd0,0xf1c40f,0x8e44ad,0xc0392b]},
+ {id:'tiger', name:'Tiger', price:1500, f:false,suit:'race',  second:0x141414,visor:0xd4a531,glove:0x141414,boot:0x141414,extra:'stripes',suits:[0xff7a1a,0xf1c40f,0xe74c3c,0xeeeeee,0x2f5fd0,0x27ae60,0x8e44ad,0x16a085],helms:[0xff7a1a,0x141414,0xf1c40f,0xeeeeee,0xe74c3c,0x2f5fd0,0x27ae60,0x8e44ad]},
+ {id:'shadow',name:'Shadow',price:3000, f:false,suit:'race',  second:0xd81e3a,visor:0xd81e3a,glove:0x111114,boot:0x111114,extra:'spikes', suits:[0x16151a,0x2b2b30,0x1b2a4a,0x3d0c12,0x0f3d2e,0x2c1a40,0x4a4a52,0x101820],helms:[0x16151a,0xd81e3a,0x2b2b30,0x6a6a72,0x1b2a4a,0x3d0c12,0xf2f0ea,0x8e44ad]},
+ {id:'rose',  name:'Rose',  price:4500, f:true, suit:'race',  second:0xffffff,visor:0x3a1030,glove:0xffffff,boot:0xffffff,extra:'tail',  suits:[0xff5fa2,0xb36bff,0xff8a5c,0x5cc9ff,0xffffff,0xe74c3c,0xffd166,0x2b2b30],helms:[0xffffff,0xff5fa2,0xb36bff,0x2b2b30,0x5cc9ff,0xffd166,0xe74c3c,0x18b5a8]},
+ {id:'king',  name:'King',  price:9000, f:false,suit:'race',  second:0xd4a531,visor:0x2a1f05,glove:0xd4a531,boot:0x1a1a1f,extra:'crown', suits:[0xf2f0ea,0x141414,0x6b1020,0x14235a,0x0f4d2e,0x3b1a5a,0xd4a531,0x7f8c8d],helms:[0xd4a531,0xf2f0ea,0x141414,0x6b1020,0x14235a,0x0f4d2e,0x3b1a5a,0xc0c0c8]}];
+
+/* ---------- shared materials ---------- */
+const M={
+ tyre:std(0x1b1a1f,{roughness:.92}), rim:std(0xb8b8c4,{metalness:.9,roughness:.22}), darkRim:std(0x2a2a30,{metalness:.7,roughness:.3}),
+ chrome:std(0xf0f0f6,{metalness:1,roughness:.1}), alu:std(0xb9bcc4,{metalness:.85,roughness:.32}), black:std(0x1a1a1e,{roughness:.55}),
+ carbon:std(0x24242a,{roughness:.3,metalness:.4}), seat:std(0x1c1a1f,{roughness:.85}), engine:std(0x3b3b44,{metalness:.75,roughness:.35}),
+ glass:std(0xaad8ff,{transparent:true,opacity:.42,roughness:.04,metalness:.3}), tint:std(0x10131a,{roughness:.08,metalness:.7}),
+ gold:std(0xd4a531,{metalness:1,roughness:.28}), red:std(0xd8202a,{roughness:.35}), orange:std(0xff7a1a,{roughness:.4}), white:std(0xf4f2ee,{roughness:.35}),
+ head:glow(0xfff6e2), tail:glow(0xff2232), amber:glow(0xffa21a), plate:std(0xf2f2f2,{roughness:.6})};
+
+/* ---------- geometry helpers ---------- */
+function mesh(geo,mat,parent,x,y,z){const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m;}
+function sideShape(pts){const s=new T.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){const p=pts[i];if(p.length===4)s.quadraticCurveTo(p[2],p[3],p[0],p[1]);else s.lineTo(p[0],p[1]);}return s;}
+function smooth(g,deg){const pos=g.attributes.position,nor=g.attributes.normal,n=pos.count,cos=Math.cos((deg||48)*Math.PI/180),map=new Map(),keys=new Array(n),fn=new Array(n);
+ for(let i=0;i<n;i++){const k=Math.round(pos.getX(i)*2e3)+'|'+Math.round(pos.getY(i)*2e3)+'|'+Math.round(pos.getZ(i)*2e3);keys[i]=k;fn[i]=V(nor.getX(i),nor.getY(i),nor.getZ(i));let a=map.get(k);if(!a)map.set(k,a=[]);a.push(i);}
+ const out=new Float32Array(n*3),acc=V(0,0,0);
+ for(let i=0;i<n;i++){acc.set(0,0,0);for(const j of map.get(keys[i]))if(fn[i].dot(fn[j])>cos)acc.add(fn[j]);acc.normalize();out[i*3]=acc.x;out[i*3+1]=acc.y;out[i*3+2]=acc.z;}
+ g.setAttribute('normal',new T.BufferAttribute(out,3));return g;}
+// side profile [[z,y],...] (z forward is negative), extruded across the bike to width w
+function side(pts,w,bev){const b=bev==null?Math.min(.035,w*.22):bev;const d=Math.max(.002,w-2*b);
+ const g=new T.ExtrudeGeometry(sideShape(pts),{depth:d,bevelEnabled:b>0,bevelThickness:b,bevelSize:b*.8,bevelSegments:3,curveSegments:12});
+ g.translate(0,0,-d/2);g.rotateY(-Math.PI/2);return smooth(g);}
+function arcBand(ri,ro,a0,a1,w){const s=new T.Shape();s.absarc(0,0,ro,a0,a1,false);s.absarc(0,0,ri,a1,a0,true);
+ const b=.012,g=new T.ExtrudeGeometry(s,{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:24});g.translate(0,0,-(w-2*b)/2);g.rotateY(-Math.PI/2);return smooth(g);}
+const UP=V(0,1,0);
+function rod(parent,a,b,r1,r2,mat,seg){const d=V(0,0,0).subVectors(b,a),L=d.length();const m=mesh(new T.CylinderGeometry(r2==null?r1:r2,r1,L,seg||10),mat,parent);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());return m;}
+function pipe(parent,pts,r,mat){const c=new T.CatmullRomCurve3(pts.map(p=>V(p[0],p[1],p[2])));return mesh(new T.TubeGeometry(c,Math.max(12,pts.length*8),r,10,false),mat,parent);}
+function ball(parent,p,r,mat){return mesh(new T.SphereGeometry(r,16,12),mat,parent,p.x,p.y,p.z);}
+function box(parent,w,h,d,mat,x,y,z){return mesh(new T.BoxGeometry(w,h,d),mat,parent,x,y,z);}
+function disc(parent,r,w,mat,x,y,z,seg){const g=new T.CylinderGeometry(r,r,w,seg||24);g.rotateZ(Math.PI/2);return mesh(g,mat,parent,x,y,z);}
+function lamp(parent,w,h,mat,x,y,z){const m=box(parent,w,h,.03,mat,x,y,z);m.castShadow=false;return m;}
+
+/* wheel: returns a group to spin around x */
+function wheel(parent,z,R,tw,style,rimMat,accent){
+ const g=new T.Group();g.position.set(0,R,z);parent.add(g);
+ const tg=new T.TorusGeometry(R-tw*.5,tw*.5,12,40);tg.rotateY(Math.PI/2);tg.scale(tw>.15?1.35:1,1,1);mesh(tg,M.tyre,g);
+ const rr=R-tw*.9;
+ if(style==='neon'){mesh((()=>{const t=new T.TorusGeometry(rr,.014,8,48);t.rotateY(Math.PI/2);return t;})(),accent,g).castShadow=false;disc(g,rr-.01,.03,M.darkRim);disc(g,.06,.14,M.black);}
+ else if(style==='spoke'){const ring=new T.TorusGeometry(rr,.012,6,40);ring.rotateY(Math.PI/2);mesh(ring,M.chrome,g);disc(g,.07,.12,M.alu);
+  for(let k=0;k<16;k++){const a=k/16*Math.PI*2,s=k%2?.03:-.03;rod(g,V(s,0,0),V(0,Math.cos(a)*rr,Math.sin(a)*rr),.004,.004,M.chrome,4);}}
+ else{disc(g,rr,.035,rimMat||M.rim,0,0,0,32);disc(g,rr*.55,.05,M.black);
+  const sp=style==='y5'?5:style==='y6'?6:10;for(let k=0;k<sp;k++){const a=k/sp*Math.PI*2;const s=box(g,.05,rr*.95,.035,rimMat||M.rim,0,Math.cos(a)*rr*.5,Math.sin(a)*rr*.5);s.rotation.x=-a;}
+  disc(g,.07,.12,M.alu);}
+ if(style!=='spoke'){disc(g,R*.52,.012,M.alu,.075,0,0,28);box(g,.05,.1,.09,accent===M.gold?M.gold:M.red,.085,R*.32,-R*.32);}
+ return g;}
+function fork(parent,axleZ,R,top,mat,spread){const s=spread||.1;for(const sx of[-s,s])rod(parent,V(sx,R,axleZ),V(sx,top[1],top[0]),.035,.04,mat);box(parent,s*2+.12,.05,.1,M.alu,0,top[1]+.01,top[0]);}
+function swingarm(parent,pivot,axleZ,R,mat){for(const sx of[-.11,.11])rod(parent,V(sx,pivot[1],pivot[0]),V(sx,R,axleZ),.03,.025,mat||M.alu);}
+function bars(parent,pts,grips){pipe(parent,pts,.016,M.chrome);for(const x of[-1,1]){const g=grips;rod(parent,V(x*g[0]-x*.06,g[1],g[2]),V(x*g[0]+x*.06,g[1],g[2]),.022,.022,M.black,8);}}
+
+/* ---------- bikes ---------- */
+function buildBike(id,paintHex){
+ const g=new T.Group();const bike=new T.Group();g.add(bike);
+ const pm=std(paintHex,{roughness:.24,metalness:.25});
+ const ac=std(0x16161b,{roughness:.32,metalness:.35});
+ const P={wheels:[],lights:[],tails:[]};
+ const head=(x,y,z,w,h)=>{lamp(bike,w,h,M.head,x,y,z);P.lights.push(V(x,y,z-.02));};
+ const tail=(x,y,z,w,h)=>{lamp(bike,w,h,M.tail,x,y,z);P.tails.push(V(x,y,z+.02));};
+ if(id==='scout'){
+  const R=.30,fz=-.70,rz=.68;P.wheels.push(wheel(bike,fz,R,.09,'spoke'),wheel(bike,rz,R,.1,'spoke'));
+  fork(bike,fz,R,[-.48,1.0],M.chrome,.085);swingarm(bike,[.10,.42],rz,R,M.black);
+  mesh(arcBand(R+.02,R+.06,.35,2.6,.12),pm,bike,0,R,fz);mesh(arcBand(R+.02,R+.06,.2,2.3,.14),pm,bike,0,R,rz);
+  mesh(side([[-.44,.80],[-.38,.98,-.47,.95],[-.06,1.0,-.2,1.03],[-.02,.86],[-.38,.80]],.34),pm,bike);
+  mesh(side([[-.06,.90],[.60,.92],[.64,.99,.66,.95],[-.02,.99]],.32),M.seat,bike);
+  mesh(side([[.0,.70],[.40,.70],[.46,.89],[.02,.89]],.30),pm,bike);
+  box(bike,.26,.30,.36,M.engine,0,.48,-.05);
+  const cyl=new T.Group();cyl.position.set(0,.64,-.22);cyl.rotation.x=-.35;bike.add(cyl);mesh(new T.CylinderGeometry(.08,.09,.26,14),M.engine,cyl);for(let k=0;k<4;k++)mesh(new T.CylinderGeometry(.12,.12,.012,16),M.alu,cyl,0,-.08+k*.055,0);
+  rod(bike,V(-.15,.98,.55),V(-.13,.99,.86),.012,.012,M.chrome);rod(bike,V(.15,.98,.55),V(.13,.99,.86),.012,.012,M.chrome);rod(bike,V(-.13,.99,.86),V(.13,.99,.86),.012,.012,M.chrome);
+  pipe(bike,[[.06,.62,-.30],[.12,.40,-.38],[.15,.26,-.12],[.18,.30,.30]],.03,M.chrome);rod(bike,V(.18,.30,.30),V(.2,.38,.74),.055,.05,M.chrome);
+  const hl=new T.CylinderGeometry(.095,.08,.12,20);hl.rotateX(Math.PI/2);mesh(hl,M.chrome,bike,0,1.02,-.62);head(0,1.02,-.685,.13,.13);
+  bars(bike,[[-.34,1.14,-.36],[-.2,1.12,-.44],[.2,1.12,-.44],[.34,1.14,-.36]],[.31,1.14,-.37]);
+  tail(0,.98,.86,.14,.06);box(bike,.18,.12,.02,M.plate,0,.86,.9);
+  Object.assign(P,{seat:V(0,.99,.2),grips:[V(-.33,1.13,-.36),V(.33,1.13,-.36)],pegs:[V(-.2,.40,.12),V(.2,.40,.12)],lean:.28,R});
+ }
+ else if(id==='volt'){
+  const R=.31,fz=-.72,rz=.70;P.wheels.push(wheel(bike,fz,R,.11,'y5'),wheel(bike,rz,R,.15,'y5'));
+  fork(bike,fz,R,[-.50,.98],M.gold);swingarm(bike,[.10,.42],rz,R);
+  mesh(side([[-.48,.74],[-.44,1.0,-.53,.96],[-.04,1.07,-.24,1.11],[.08,.95],[.36,.97],[.70,1.07,.55,1.0],[.72,1.02],[.40,.86,.55,.88],[.12,.82]],.42),pm,bike);
+  mesh(side([[-.52,.62],[-.36,.62],[-.30,.86],[-.48,.93]],.5),pm,bike);
+  mesh(side([[.06,.95],[.40,.97],[.40,1.02],[.08,1.0]],.30),M.seat,bike);
+  box(bike,.40,.30,.06,M.black,0,.64,-.40).rotation.x=.2;box(bike,.30,.36,.46,M.engine,0,.47,-.06);
+  mesh(arcBand(R+.02,R+.05,.5,2.4,.12),ac,bike,0,R,fz);
+  const hl=new T.CylinderGeometry(.1,.09,.09,24);hl.rotateX(Math.PI/2);mesh(hl,M.black,bike,0,.98,-.70);head(0,.98,-.75,.15,.15);
+  bars(bike,[[-.36,1.10,-.43],[-.1,1.08,-.48],[.1,1.08,-.48],[.36,1.10,-.43]],[.33,1.10,-.43]);
+  pipe(bike,[[.06,.30,-.28],[.12,.22,0],[.18,.30,.22]],.035,M.alu);rod(bike,V(.18,.30,.22),V(.22,.40,.44),.07,.06,M.carbon);
+  tail(0,1.0,.73,.12,.05);
+  Object.assign(P,{seat:V(0,.98,.2),grips:[V(-.33,1.09,-.42),V(.33,1.09,-.42)],pegs:[V(-.2,.44,.26),V(.2,.44,.26)],lean:.55,R});
+ }
+ else if(id==='blaze'||id==='viper'){
+  const v=id==='viper';const R=.31,fz=v?-.74:-.72,rz=v?.72:.70;
+  P.wheels.push(wheel(bike,fz,R,.12,v?'y5':'y6',v?M.gold:M.rim,v?M.gold:null),wheel(bike,rz,R,.17,v?'y5':'y6',v?M.gold:M.rim,v?M.gold:null));
+  fork(bike,fz,R,[-.52,.95],v?M.gold:M.alu);swingarm(bike,[.10,.42],rz,R);
+  box(bike,.30,.34,.46,M.engine,0,.46,-.08);
+  for(const sx of[-.17,.17])rod(bike,V(sx,.92,-.48),V(sx,.52,.10),.035,.035,M.alu);
+  const tl=v?1.14:1.1;
+  mesh(side([[-.47,.76],[-.38,.99,-.50,.96],[-.02,1.04,-.22,1.08],[.06,.93],[.40,.95],[.86,tl,.64,1.0],[.89,tl-.05],[.50,.84,.70,.86],[.12,.80]],.38),pm,bike);
+  mesh(side([[.04,.92],[.42,.94],[.42,.985],[.06,.975]],.30),M.seat,bike);
+  mesh(side([[-.10,.38],[-.36,.38],[-.40,.64],[-.72,.70,-.56,.66],[-.95,.80,-.90,.70],[-.93,.93,-.99,.88],[-.62,1.07,-.80,1.05],[-.46,1.0],[-.30,.86],[-.14,.66]],.54),pm,bike);
+  mesh(side([[-.12,.36],[-.38,.36],[-.38,.46],[-.12,.48]],.5),v?M.carbon:ac,bike);
+  mesh(side([[-.66,1.04],[-.50,1.22,-.62,1.19],[-.44,1.20],[-.54,1.05]],.32,.01),M.glass,bike);
+  if(v){mesh(side([[-.52,.58],[-.30,.58],[-.26,.82],[-.48,.84]],.556,.004),M.white,bike);for(const sx of[-1,1]){const w=box(bike,.12,.015,.18,M.carbon,sx*.3,.84,-.74);w.rotation.z=sx*.2;}
+   rod(bike,V(-.05,.88,.62),V(-.05,.92,.84),.045,.04,M.alu);rod(bike,V(.05,.88,.62),V(.05,.92,.84),.045,.04,M.alu);}
+  else{pipe(bike,[[.08,.26,-.20],[.14,.26,.05],[.20,.42,.30],[.22,.56,.46]],.04,M.alu);rod(bike,V(.22,.55,.45),V(.25,.72,.78),.075,.065,M.carbon);}
+  for(const sx of[-1,1]){head(sx*.09,.885,-.96,.11,.045);rod(bike,V(sx*.09,.93,-.52),V(sx*.27,.95,-.40),.016,.016,M.alu);rod(bike,V(sx*.24,.95,-.42),V(sx*.32,.95,-.38),.022,.022,M.black,8);box(bike,.07,.04,.05,M.black,sx*.25,1.06,-.64);}
+  tail(0,tl-.06,.885,.15,.04);
+  Object.assign(P,{seat:V(0,.97,.24),grips:[V(-.29,.95,-.39),V(.29,.95,-.39)],pegs:[V(-.2,.44,.30),V(.2,.44,.30)],lean:v?1.0:.95,R});
+ }
+ else if(id==='fox'){
+  const R=.36,Rr=.34,fz=-.82,rz=.76;P.wheels.push(wheel(bike,fz,R,.12,'spoke'),wheel(bike,rz,Rr,.15,'spoke'));
+  fork(bike,fz,R,[-.58,1.12],M.gold,.11);swingarm(bike,[.10,.50],rz,Rr);
+  mesh(side([[-.55,.86],[-.48,1.10,-.58,1.06],[-.10,1.10,-.30,1.15],[.0,1.0],[.48,1.02],[.80,1.10,.66,1.06],[.82,1.04],[.40,.90,.6,.92],[.06,.88]],.44),pm,bike);
+  mesh(side([[-.02,.99],[.50,1.01],[.50,1.07],[.0,1.06]],.34),M.seat,bike);
+  mesh(side([[-.70,.86],[-1.04,.76],[-1.0,.83],[-.70,1.0]],.22),pm,bike);
+  mesh(side([[-.58,.92],[-.80,.94],[-.86,1.16,-.88,1.04],[-.66,1.26],[-.56,1.1]],.40),pm,bike);
+  mesh(side([[-.68,1.24],[-.58,1.52,-.68,1.44],[-.50,1.50],[-.60,1.22]],.34,.01),M.glass,bike);
+  box(bike,.32,.36,.46,M.engine,0,.56,-.08);box(bike,.30,.05,.52,M.alu,0,.33,-.1);
+  for(const sx of[-1,1]){const pn=mesh(side([[.30,.58],[.86,.58],[.86,.96],[.30,.96]],.16),M.alu,bike);pn.position.x=sx*.33;box(bike,.17,.03,.58,M.black,sx*.33,.97,.58);}
+  head(0,1.10,-.875,.12,.05);head(0,1.03,-.88,.12,.045);
+  bars(bike,[[-.40,1.23,-.46],[-.15,1.21,-.52],[.15,1.21,-.52],[.40,1.23,-.46]],[.37,1.23,-.46]);
+  for(const sx of[-1,1]){const hg=box(bike,.03,.08,.16,M.orange,sx*.43,1.25,-.52);hg.rotation.y=sx*.3;}
+  pipe(bike,[[.08,.32,-.25],[.16,.40,.10],[.22,.62,.40]],.04,M.alu);rod(bike,V(.22,.62,.40),V(.25,.80,.70),.08,.07,M.alu);
+  tail(0,1.06,.84,.12,.05);
+  Object.assign(P,{seat:V(0,1.06,.22),grips:[V(-.37,1.22,-.46),V(.37,1.22,-.46)],pegs:[V(-.2,.50,.22),V(.2,.50,.22)],lean:.28,R});
+ }
+ else if(id==='ghost'){
+  const R=.31,fz=-.80,rz=.78;P.wheels.push(wheel(bike,fz,R,.13,'y6'),wheel(bike,rz,R,.17,'y6'));
+  fork(bike,fz,R,[-.56,1.0],M.alu,.11);swingarm(bike,[.12,.42],rz,R);
+  box(bike,.36,.38,.5,M.engine,0,.48,-.06);
+  mesh(side([[-.52,.78],[-.46,1.04,-.56,1.0],[-.06,1.06,-.26,1.10],[.04,.96],[.70,1.0],[.96,1.08,.86,1.02],[.98,.98],[.60,.84,.8,.86],[.10,.82]],.46),pm,bike);
+  mesh(side([[.0,.94],[.42,.95],[.50,1.03],[.78,1.04],[.80,1.10],[.46,1.10],[.40,1.01],[.04,1.0]],.40),M.seat,bike);
+  mesh(side([[-.14,.40],[-.40,.40],[-.44,.66],[-.78,.74,-.60,.70],[-1.02,.86,-.96,.74],[-1.0,1.0,-1.06,.94],[-.70,1.18,-.88,1.16],[-.50,1.08],[-.34,.92],[-.16,.70]],.66),pm,bike);
+  mesh(side([[-.72,1.16],[-.60,1.50,-.74,1.42],[-.52,1.47],[-.58,1.14]],.50,.01),M.glass,bike);
+  for(const sx of[-1,1]){const c=mesh(side([[.40,.48],[.96,.50],[1.0,.92,1.02,.62],[.44,.92]],.20),pm,bike);c.position.x=sx*.38;}
+  mesh(side([[.70,1.10],[1.06,1.10],[1.06,1.36,1.10,1.22],[.74,1.36]],.44),pm,bike);
+  for(const sx of[-1,1]){head(sx*.14,.92,-1.03,.14,.05);pipe(bike,[[sx*.10,.40,-.20],[sx*.18,.32,.10],[sx*.20,.36,.30]],.035,M.chrome);rod(bike,V(sx*.2,.36,.30),V(sx*.24,.44,.80),.065,.06,M.chrome);tail(sx*.38,.86,1.01,.03,.12);}
+  bars(bike,[[-.32,1.10,-.42],[-.1,1.08,-.48],[.1,1.08,-.48],[.32,1.10,-.42]],[.30,1.10,-.43]);
+  tail(0,1.08,1.0,.22,.04);
+  Object.assign(P,{seat:V(0,1.0,.2),grips:[V(-.3,1.09,-.42),V(.3,1.09,-.42)],pegs:[V(-.2,.44,.24),V(.2,.44,.24)],lean:.32,R});
+ }
+ else if(id==='thunder'){
+  const R=.33,fz=-.96,rz=.80;P.wheels.push(wheel(bike,fz,R,.10,'spoke'),wheel(bike,rz,R,.19,'y6',M.chrome));
+  fork(bike,fz,R,[-.60,1.02],M.chrome,.09);swingarm(bike,[.14,.40],rz,R,M.chrome);
+  mesh(side([[-.58,.80],[-.52,.98,-.62,.94],[-.06,.96,-.28,1.04],[.02,.84,.02,.92],[-.20,.78]],.38),pm,bike);
+  mesh(side([[.0,.70],[.40,.72],[.56,.86,.52,.74],[.50,.90],[.36,.80],[.04,.80]],.38),M.seat,bike);
+  mesh(arcBand(R+.03,R+.08,-.25,2.2,.28),pm,bike,0,R,rz);mesh(arcBand(R+.02,R+.05,.5,2.5,.16),pm,bike,0,R,fz);
+  box(bike,.28,.24,.42,M.black,0,.40,-.08);mesh((()=>{const d=new T.CylinderGeometry(.14,.14,.04,28);d.rotateZ(Math.PI/2);return d;})(),M.chrome,bike,-.16,.40,.05);
+  for(const [z,a] of [[-.24,-.55],[.06,.55]]){const c=new T.Group();c.position.set(0,.62,z);c.rotation.x=a;bike.add(c);mesh(new T.CylinderGeometry(.085,.085,.30,16),M.black,c);for(let k=0;k<5;k++)mesh(new T.CylinderGeometry(.115,.115,.014,18),M.chrome,c,0,-.1+k*.045,0);box(c,.2,.07,.2,M.chrome,0,.18,0);}
+  const hl=new T.CylinderGeometry(.13,.11,.14,24);hl.rotateX(Math.PI/2);mesh(hl,M.chrome,bike,0,1.0,-.74);head(0,1.0,-.815,.2,.2);
+  for(const sx of[-1,1]){pipe(bike,[[sx*.10,1.04,-.62],[sx*.18,1.30,-.58],[sx*.36,1.32,-.44]],.018,M.chrome);rod(bike,V(sx*.30,1.32,-.46),V(sx*.42,1.32,-.42),.022,.022,M.black,8);}
+  pipe(bike,[[.10,.70,-.32],[.20,.42,-.36],[.22,.34,-.10],[.24,.34,.95]],.045,M.chrome);pipe(bike,[[.10,.72,.12],[.20,.52,.10],[.24,.48,.30],[.26,.48,.95]],.045,M.chrome);
+  tail(0,.66,1.085,.12,.05);
+  Object.assign(P,{seat:V(0,.80,.24),grips:[V(-.36,1.32,-.44),V(.36,1.32,-.44)],pegs:[V(-.26,.40,-.42),V(.26,.40,-.42)],lean:-.06,R});
+ }
+ else{ // neon
+  const R=.32,fz=-.76,rz=.72;const neon=glow(paintHex);P.neon=neon;
+  P.wheels.push(wheel(bike,fz,R,.13,'neon',null,neon),wheel(bike,rz,R,.17,'neon',null,neon));
+  fork(bike,fz,R,[-.52,.98],M.carbon);swingarm(bike,[.10,.44],rz,R,M.carbon);
+  const body=std(0x121218,{roughness:.18,metalness:.65});
+  mesh(side([[-.40,.42],[-.62,.66],[-.98,.86,-.86,.70],[-.92,.98],[-.50,1.06,-.70,1.08],[-.04,1.02],[.20,.94],[.90,1.12,.60,1.0],[.92,1.06],[.50,.86,.72,.88],[.10,.50],[-.10,.40]],.44),body,bike);
+  mesh(side([[.04,.95],[.46,.98],[.46,1.03],[.06,1.01]],.30),M.seat,bike);
+  const s1=mesh(side([[-.90,.84],[-.20,.90],[.70,1.04],[.70,1.065],[-.20,.925],[-.90,.865]],.452,.004),neon,bike);s1.castShadow=false;
+  const s2=mesh(side([[-.50,.56],[.20,.60],[.20,.62],[-.50,.58]],.452,.004),neon,bike);s2.castShadow=false;
+  head(0,.92,-.975,.32,.025);lamp(bike,.30,.02,neon,0,.87,-.965);
+  for(const sx of[-1,1]){rod(bike,V(sx*.09,.95,-.50),V(sx*.27,.96,-.40),.016,.016,M.carbon);rod(bike,V(sx*.24,.96,-.42),V(sx*.32,.96,-.38),.022,.022,M.black,8);}
+  mesh(side([[-.62,1.05],[-.50,1.18,-.6,1.16],[-.44,1.16],[-.52,1.05]],.28,.01),M.tint,bike);
+  tail(0,1.07,.915,.24,.025);
+  Object.assign(P,{seat:V(0,.99,.24),grips:[V(-.29,.96,-.39),V(.29,.96,-.39)],pegs:[V(-.2,.46,.30),V(.2,.46,.30)],lean:.92,R});
+ }
+ bike.traverse(o=>{if(o.isMesh&&o.material===M.glass)o.castShadow=false;});
+ P.group=g;P.paint=pm;return P;}
+
+/* ---------- riders ---------- */
+function buildRider(id,pose,suitHex,helmHex){
+ const rd=RIDERS.find(r=>r.id===id)||RIDERS[0];
+ const g=new T.Group();const f=rd.f;
+ const suit=std(suitHex,{roughness:.55,metalness:.05}),sec=std(rd.second,{roughness:.45,metalness:rd.extra==='crown'?.8:.05});
+ const helm=std(helmHex,{roughness:.16,metalness:.3}),visor=std(rd.visor,{roughness:.04,metalness:.85});
+ const glove=std(rd.glove,{roughness:.65}),boot=std(rd.boot,{roughness:.5});
+ const pants=rd.suit==='jacket'?std(0x27344f,{roughness:.85}):suit;
+ const sc=f?.95:1;
+ const H=pose.seat.clone().add(V(0,.11,0));
+ const a=pose.lean,dir=V(0,Math.cos(a),-Math.sin(a));
+ const L=.54*sc,Cn=H.clone().addScaledVector(dir,L);
+ const pel=ball(g,H,.155*sc,pants);pel.scale.set(1.18,.78,1.05);
+ rod(g,H,Cn,(f?.15:.165)*sc,(f?.165:.19)*sc,suit,14);
+ const ch=ball(g,H.clone().addScaledVector(dir,L*.66),(f?.175:.195)*sc,suit);ch.scale.set(1.08,1,.9);
+ if(rd.suit==='jacket'){const coll=ball(g,Cn.clone().addScaledVector(dir,-.04),.12*sc,suit);coll.scale.set(1.3,.6,1.1);
+  rod(g,H.clone().addScaledVector(dir,.1),H.clone().addScaledVector(dir,.36),.17*sc,.175*sc,rd.second?std(rd.second,{roughness:.8}):suit,14).scale.set(1.02,1,1.02);}
+ else{const hump=ball(g,Cn.clone().add(V(0,-.02,.1)).addScaledVector(dir,-.12),.11*sc,suit);hump.scale.set(1,1.2,1);}
+ const hp=Cn.clone().addScaledVector(dir,.13).add(V(0,.10,-.02));
+ rod(g,Cn,hp,.05,.05,std(0x2a2a2e),8);
+ const hg=new T.Group();hg.position.copy(hp);hg.rotation.x=-.12;g.add(hg);
+ const shell=mesh(new T.SphereGeometry(.155,24,18),helm,hg);shell.scale.set(1,1.02,1.12);
+ const vz=mesh(new T.SphereGeometry(.158,24,10,Math.PI*1.5-.85,1.7,.95,.62),visor,hg);vz.scale.set(1,1.02,1.12);
+ const strip=new T.TorusGeometry(.157,.012,6,36,Math.PI);strip.rotateY(Math.PI/2);const st=mesh(strip,sec,hg);st.scale.set(1,1.02,1.12);
+ if(rd.extra==='spikes')for(let k=0;k<5;k++){const cn=mesh(new T.ConeGeometry(.025,.08,8),sec,hg,0,.15-Math.abs(k-2)*.01,-.08+k*.05);cn.rotation.x=-.35+k*.18;}
+ if(rd.extra==='crown')for(let k=0;k<5;k++){const cn=mesh(new T.ConeGeometry(.02,.06,6),M.gold,hg,(k-2)*.04,.17-Math.abs(k-2)*.012,-.02);}
+ if(rd.extra==='tail'){const hair=std(0x1a1210,{roughness:.7});let p=V(0,-.03,.17);for(let k=0;k<4;k++){ball(hg,p,.055-k*.008,hair);p=p.clone().add(V(0,-.06,.05));}}
+ const sx=(f?.165:.19)*sc,S=[-1,1].map(s=>Cn.clone().add(V(s*sx,-.04,0)).addScaledVector(dir,-.03));
+ S.forEach(s=>ball(g,s,.075*sc,rd.extra==='crown'?sec:suit));
+ for(let i=0;i<2;i++){const s=i?1:-1,G=pose.grips[i];const E=S[i].clone().add(G).multiplyScalar(.5).add(V(s*.08,-.09,.05));
+  rod(g,S[i],E,.068*sc,.058*sc,suit);ball(g,E,.058*sc,suit);rod(g,E,G,.056*sc,.048*sc,rd.suit==='race'?sec:suit);ball(g,G,.052,glove);
+  if(rd.extra==='stripes')for(const tt of[.3,.6]){const q=S[i].clone().lerp(E,tt);const rg=mesh(new T.TorusGeometry(.066,.012,6,16),sec,g,q.x,q.y,q.z);rg.lookAt(E);}}
+ for(let i=0;i<2;i++){const s=i?1:-1,Pg=pose.pegs[i];const Hs=H.clone().add(V(s*.11*sc,-.02,0));
+  const K=Hs.clone().add(Pg).multiplyScalar(.5).add(V(s*.07,.15,-.15));
+  rod(g,Hs,K,.085*sc,.072*sc,pants);ball(g,K,.07*sc,rd.suit==='race'?sec:pants);rod(g,K,Pg.clone().add(V(0,.06,0)),.066*sc,.056*sc,pants);
+  const bt=box(g,.10,.13,.24,boot,Pg.x,Pg.y+.05,Pg.z-.03);bt.lookAt(V(Pg.x,Pg.y+.02,Pg.z-1));
+  if(rd.extra==='stripes'){const q=Hs.clone().lerp(K,.5);const rg=mesh(new T.TorusGeometry(.085,.013,6,16),sec,g,q.x,q.y,q.z);rg.lookAt(K);}}
+ return g;}
+
+/* ---------- traffic ---------- */
+const VCOL=[0xf2f2f0,0xb8bcc4,0x1d1e22,0xa81e24,0x1d4c9a,0x5a6068,0x1f4a35,0xe0802a,0x7a1c2c,0xd9c9a8];
+const VT={};
+function carShape(L,hb,belt,arch,ar){const s=new T.Shape();const h=L/2;
+ s.moveTo(-h,hb+.06);s.quadraticCurveTo(-h-.06,belt*.7,-h+.15,belt*.92);s.lineTo(h-.3,belt+.04);s.quadraticCurveTo(h+.02,belt+.04,h,belt*.8);s.lineTo(h,hb+.08);s.quadraticCurveTo(h,hb,h-.18,hb);
+ s.lineTo(arch+ar,hb);s.absarc(arch,hb,ar,0,Math.PI,false);s.lineTo(-arch+ar,hb);s.absarc(-arch,hb,ar,0,Math.PI,false);s.lineTo(-h+.1,hb);return s;}
+function extr(shape,w,b){const d=w-2*b;const g=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b*.8,bevelSegments:3,curveSegments:14});g.translate(0,0,-d/2);g.rotateY(-Math.PI/2);return smooth(g);}
+function vwheel(g,x,z,r,w){const t=new T.CylinderGeometry(r,r,w,22);t.rotateZ(Math.PI/2);mesh(t,M.tyre,g,x,r,z);const rm=new T.CylinderGeometry(r*.6,r*.6,w+.01,18);rm.rotateZ(Math.PI/2);mesh(rm,M.rim,g,x,r,z);}
+function buildVehicle(type,colHex){
+ const g=new T.Group();const pm=std(colHex,{roughness:.2,metalness:.55});const o={o:g,tails:[],bl:null,br:null};
+ const tl=(x,y,z,w,h)=>{lamp(g,w,h,M.tail,x,y,z);o.tails.push(V(x,y,z+.03));};
+ const blink=(x,y,z)=>{const m=lamp(g,.16,.12,M.amber,x,y,z);m.visible=false;return m;};
+ if(type==='sedan'||type==='suv'){
+  const s=type==='suv',L=s?4.6:4.5,W=s?1.9:1.8,belt=s?1.02:.86,top=s?1.72:1.36,ar=s?.46:.42,hb=.32,ax=s?1.45:1.4;
+  mesh(extr(carShape(L,hb,belt,ax,ar),W,.07),pm,g);
+  const cab=new T.Shape();cab.moveTo(-1.2,belt-.02);cab.lineTo(-.45,top);cab.lineTo(s?1.6:.85,top);cab.lineTo(s?1.95:1.6,belt-.02);
+  mesh(extr(cab,W-.24,.05),M.tint,g);
+  const rf=new T.Shape();rf.moveTo(-.40,top-.03);rf.lineTo(s?1.58:.82,top-.03);rf.lineTo(s?1.55:.8,top+.05);rf.lineTo(-.36,top+.05);mesh(extr(rf,W-.3,.02),pm,g);
+  for(const x of[-1,1])for(const z of[-ax,ax])vwheel(g,x*(W/2-.12),z,ar-.06,.26);
+  const ty=belt*.8-.07,tz=L/2+.065;for(const x of[-1,1])tl(x*(W/2-.3),ty,tz,.34,.1);lamp(g,W-.9,.035,M.tail,0,ty,tz);
+  box(g,.36,.12,.02,M.plate,0,.5,tz);o.bl=blink(-(W/2-.1),ty,tz+.005);o.br=blink(W/2-.1,ty,tz+.005);
+  Object.assign(o,{hw:W/2+.02,hl:L/2});
+ }else if(type==='van'){
+  const L=5,W=1.96,ar=.42,hb=.34;const s=new T.Shape();s.moveTo(-2.5,hb+.05);s.lineTo(-2.47,1.0);s.lineTo(-1.9,1.18);s.lineTo(-1.35,2.02);s.lineTo(2.4,2.08);s.quadraticCurveTo(2.5,2.08,2.5,1.95);s.lineTo(2.5,hb+.1);s.lineTo(2.32,hb);
+  s.lineTo(1.6+ar,hb);s.absarc(1.6,hb,ar,0,Math.PI,false);s.lineTo(-1.6+ar,hb);s.absarc(-1.6,hb,ar,0,Math.PI,false);s.lineTo(-2.4,hb);
+  mesh(extr(s,W,.06),pm,g);
+  const wn=new T.Shape();wn.moveTo(-1.82,1.24);wn.lineTo(-1.32,1.94);wn.lineTo(.6,1.96);wn.lineTo(.6,1.3);mesh(extr(wn,W+.02,.02),M.tint,g);
+  for(const x of[-1,1])for(const z of[-1.6,1.6])vwheel(g,x*(W/2-.12),z,ar-.05,.26);
+  for(const x of[-1,1])tl(x*(W/2-.14),1.05,2.56,.12,.42);box(g,.36,.12,.02,M.plate,0,.6,2.56);box(g,1.5,.5,.02,M.tint,0,1.6,2.555);
+  o.bl=blink(-(W/2-.14),.72,2.565);o.br=blink(W/2-.14,.72,2.565);Object.assign(o,{hw:W/2+.02,hl:2.5});
+ }else if(type==='bus'){
+  const L=11,W=2.5,ar=.56,hb=.42;const s=new T.Shape();s.moveTo(-5.5,hb+.05);s.lineTo(-5.48,2.95);s.quadraticCurveTo(-5.45,3.12,-5.2,3.12);s.lineTo(5.3,3.12);s.quadraticCurveTo(5.5,3.12,5.5,2.92);s.lineTo(5.5,hb+.1);s.lineTo(5.3,hb);
+  s.lineTo(3.4+ar,hb);s.absarc(3.4,hb,ar,0,Math.PI,false);s.lineTo(-3.6+ar,hb);s.absarc(-3.6,hb,ar,0,Math.PI,false);s.lineTo(-5.3,hb);
+  mesh(extr(s,W,.06),pm,g);
+  const wn=new T.Shape();wn.moveTo(-5.3,1.55);wn.lineTo(-5.3,2.8);wn.lineTo(5.25,2.8);wn.lineTo(5.25,1.55);mesh(extr(wn,W+.02,.02),M.tint,g);
+  const band=new T.Shape();band.moveTo(-5.4,1.0);band.lineTo(5.45,1.0);band.lineTo(5.45,1.22);band.lineTo(-5.4,1.22);mesh(extr(band,W+.02,.01),M.white,g);
+  for(const x of[-1,1])for(const z of[-3.6,3.4])vwheel(g,x*(W/2-.16),z,ar-.06,.3);
+  for(const x of[-1,1])tl(x*(W/2-.22),.95,5.56,.2,.3);box(g,2.0,.9,.02,M.tint,0,2.2,5.555);o.bl=blink(-(W/2-.22),.62,5.565);o.br=blink(W/2-.22,.62,5.565);Object.assign(o,{hw:W/2+.02,hl:5.5});
+ }else{ // truck
+  const W=2.35;box(g,2.1,.35,9.1,M.black,0,.62,0);
+  const cg=box(g,2.4,2.7,7.2,std(pickArr([0xf2efe8,0xe25b2f,0x3a6fd0,0xf0c03c,0xb9bcc4]),{roughness:.55}),0,2.15,1);cg.userData.cargo=true;
+  const cab=new T.Shape();cab.moveTo(-4.65,.8);cab.lineTo(-4.65,2.2);cab.quadraticCurveTo(-4.6,2.72,-4.2,2.72);cab.lineTo(-2.7,2.72);cab.lineTo(-2.7,.8);mesh(extr(cab,W,.08),pm,g);
+  const ws=new T.Shape();ws.moveTo(-4.67,1.75);ws.lineTo(-4.62,2.45);ws.lineTo(-3.4,2.62);ws.lineTo(-3.4,1.75);mesh(extr(ws,W+.02,.02),M.tint,g);
+  for(const x of[-1,1])for(const z of[-3.4,2.6,3.9])vwheel(g,x*1.0,z,.5,.32);
+  for(const x of[-1,1])tl(x*.85,.85,4.62,.24,.14);o.bl=blink(-1.1,.85,4.63);o.br=blink(1.1,.85,4.63);Object.assign(o,{hw:1.24,hl:4.65});
+ }
+ const sh=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;sh.scale.set(o.hw*2.3,o.hl*2.15,1);g.add(sh);o.blob=sh;
+ o.paint=pm;o.type=type;return o;}
+function pickArr(a){return a[Math.floor(Math.random()*a.length)];}
+
+window.HRM={BIKES,RIDERS,VCOL,buildBike,buildRider,buildVehicle,std,glow,C,M,pick:pickArr};
+})();

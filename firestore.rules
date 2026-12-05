@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Highway Rider players: one document per account ----
+    match /hr_players/{uid} {
+      // Shop prices. Keep these the same as the prices in models.js.
+      function prices() {
+        return {'scout': 0, 'volt': 800, 'blaze': 2000, 'fox': 3500, 'ghost': 5000, 'thunder': 7500, 'viper': 12000, 'neon': 20000,
+                'rafi': 0, 'nila': 600, 'tiger': 1500, 'shadow': 3000, 'rose': 4500, 'king': 9000};
+      }
+      function shapeOk(d) {
+        return d.keys().hasOnly(['name', 'pid', 'best', 'bike', 'rides', 'dist', 'top', 'nears', 'created', 'updated', 'coins', 'bikes', 'riders', 'buy'])
+          && d.name is string && d.name.size() >= 3 && d.name.size() <= 16
+          && d.pid is string && d.pid.size() == 8
+          && d.bike is string && d.bike.size() <= 14
+          && d.best is int && d.best >= 0
+          && d.rides is int && d.dist is int && d.nears is int
+          && d.top is int && d.top >= 0 && d.top <= 600;
+      }
+      function ecoOk(d) {
+        return d.coins is int && d.coins >= 0 && d.bikes is list && d.riders is list
+          && d.bikes.size() <= 20 && d.riders.size() <= 20 && d.buy is string && d.buy.size() <= 12;
+      }
+      function sameStats(n, o) {
+        return n.best == o.best && n.rides == o.rides && n.dist == o.dist && n.nears == o.nears && n.top == o.top && n.bike == o.bike;
+      }
+      // A player from the first version gets 200 coins and the free bike and rider.
+      function isUpgrade(n, o) {
+        return o.get('coins', -1) == -1 && n.coins == 200 && n.bikes == ['scout'] && n.riders == ['rafi'] && n.buy == ''
+          && sameStats(n, o) && n.name == o.name;
+      }
+      // After a ride: one more ride, score can only go up, at most 5000 coins per ride.
+      function isRide(n, o) {
+        return o.get('coins', -1) != -1 && n.name == o.name
+          && n.rides == o.rides + 1
+          && n.best >= o.best && n.best <= o.best + 500000
+          && n.dist >= o.dist && n.dist <= o.dist + 300000
+          && n.nears >= o.nears && n.nears <= o.nears + 2000
+          && n.top >= 0
+          && n.coins >= o.coins && n.coins <= o.coins + 5000
+          && n.bikes == o.bikes && n.riders == o.riders && n.buy == o.buy;
+      }
+      // Buying: exactly one new bike or rider, and the coins go down by its price.
+      function isBuy(n, o) {
+        return o.get('coins', -1) != -1 && sameStats(n, o) && n.name == o.name
+          && n.buy in prices()
+          && !(n.buy in o.bikes) && !(n.buy in o.riders)
+          && n.coins == o.coins - prices()[n.buy]
+          && ((n.bikes == o.bikes.concat([n.buy]) && n.riders == o.riders)
+              || (n.riders == o.riders.concat([n.buy]) && n.bikes == o.bikes));
+      }
+      // Changing the player name only.
+      function isEdit(n, o) {
+        return o.get('coins', -1) != -1 && sameStats(n, o)
+          && n.coins == o.coins && n.bikes == o.bikes && n.riders == o.riders && n.buy == o.buy;
+      }
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && shapeOk(request.resource.data) && ecoOk(request.resource.data)
+        && request.resource.data.best == 0 && request.resource.data.rides == 0
+        && request.resource.data.dist == 0 && request.resource.data.nears == 0 && request.resource.data.top == 0
+        && request.resource.data.coins == 200 && request.resource.data.bikes == ['scout']
+        && request.resource.data.riders == ['rafi'] && request.resource.data.buy == ''
+        && request.resource.data.created == request.time && request.resource.data.updated == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && shapeOk(request.resource.data) && ecoOk(request.resource.data)
+        && request.resource.data.pid == resource.data.pid
+        && request.resource.data.created == resource.data.created
+        && request.resource.data.updated == request.time
+        && (isUpgrade(request.resource.data, resource.data) || isRide(request.resource.data, resource.data)
+            || isBuy(request.resource.data, resource.data) || isEdit(request.resource.data, resource.data));
+      allow delete: if false;
+    }
+
+  }
+}

@@ -1,9 +1,8 @@
 // Highway Rider service worker: keeps the game files on the phone so it opens fast.
-// Change V when you replace three.min.js, fonts or icons.
-const V = 'hr-v1';
-const CORE = ['./', 'index.html', 'config.js', 'three.min.js', 'manifest.webmanifest',
-  'russo-one-400.woff2', 'barlow-500.woff2', 'barlow-700.woff2',
-  'icon-192.png', 'icon-512.png'];
+// Code files always try the internet first so updates show up; big files come from the cache.
+const V = 'hr-v2';
+const CORE = ['./', 'index.html', 'config.js', 'models.js', 'world.js', 'game.js', 'three.min.js', 'manifest.webmanifest',
+  'russo-one-400.woff2', 'barlow-500.woff2', 'barlow-700.woff2', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -17,10 +16,7 @@ self.addEventListener('fetch', e => {
     if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); }
     return r;
   });
-  // The page and config always try the internet first, so updates show up.
-  if (e.request.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('index.html') || u.pathname.endsWith('config.js')) {
-    e.respondWith(fromNet().catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
-    return;
-  }
-  e.respondWith(caches.match(e.request).then(r => r || fromNet()));
+  const stable = /\.(woff2|png)$|three\.min\.js$/.test(u.pathname);
+  if (stable) { e.respondWith(caches.match(e.request).then(r => r || fromNet())); return; }
+  e.respondWith(fromNet().catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
 });

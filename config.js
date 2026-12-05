@@ -1,3 +1,4 @@
+// Highway Rider — Firebase settings (project: arafat-1bc44)
 window.HR_FIREBASE = {
   apiKey: "AIzaSyAXR_ZTeC2i5zp2Vc6jb8djGiAtVd1SazY",
   authDomain: "arafat-1bc44.firebaseapp.com",

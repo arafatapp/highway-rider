@@ -1,7 +1,7 @@
 {
   "name": "Highway Rider",
   "short_name": "Highway Rider",
-  "description": "3D bike racing through sunset traffic, with a world leaderboard.",
+  "description": "3D bike racing: 8 bikes, 6 riders, 4 maps, day, night and rain, with coins and a world leaderboard.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
