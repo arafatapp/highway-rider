@@ -57,6 +57,8 @@ hrLayout();addEventListener('resize',hrLayout);addEventListener('orientationchan
 <symbol id="icTrophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="icFlip" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="icDown" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="icCam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="icPad" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L15 15H9l-1.6 1.8A3 3 0 0 1 2 15v-3a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 10.5v3.5M5.25 12.25h3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="11" r="1.3" fill="currentColor"/><circle cx="18.2" cy="13.4" r="1.3" fill="currentColor"/></symbol>
 <symbol id="icL" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="icR" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
@@ -76,14 +78,26 @@ hrLayout();addEventListener('resize',hrLayout);addEventListener('orientationchan
 .nbar{height:9px;margin:2px 10px 0;border-radius:5px;background:var(--glass);overflow:hidden}
 .nbar i{display:block;height:100%;width:60%;border-radius:5px;background:linear-gradient(90deg,#1aa9d6,var(--nitro),#c8f6ff)}
 .pad{position:absolute;bottom:14px;display:none;gap:10px;pointer-events:auto}
-.pad.l{left:12px}.pad.r{right:12px;flex-direction:column-reverse}
-.cb{width:66px;height:66px;padding:0;border-radius:50%;border:2px solid rgba(255,246,236,.45);background:var(--glass);display:grid;place-items:center;align-content:center;gap:1px;touch-action:none;-webkit-touch-callout:none}
+.hud{--cbb:66px;--cbk:1}.hud.sz-s{--cbk:.82}.hud.sz-l{--cbk:1.22}
+.pad.l{left:12px}.pad.r{right:12px;flex-direction:row;align-items:flex-end}.pcol{display:flex;flex-direction:column;gap:10px}
+.cb{width:calc(var(--cbb)*var(--cbk));height:calc(var(--cbb)*var(--cbk));padding:0;border-radius:50%;border:2px solid rgba(255,246,236,.45);background:var(--glass);display:grid;place-items:center;align-content:center;gap:1px;touch-action:none;-webkit-touch-callout:none}
 .cb svg{width:28px;height:28px}.cb small{font-size:13px;font-weight:700;line-height:1}
 .cb.down{background:rgba(255,107,53,.82);border-color:#fff}
 .cb.nit{border-color:var(--nitro)}.cb.nit.down{background:rgba(47,214,255,.78)}
+.cb.gas{display:none;width:calc(var(--cbb)*var(--cbk)*1.28);height:calc(var(--cbb)*var(--cbk)*1.28);border-color:#7dff8a}.cb.gas.down{background:rgba(70,210,100,.82)}.hud.gasbtn .cb.gas{display:grid}
+.hud.lefty .pad.l{left:auto;right:12px}.hud.lefty .pad.r{right:auto;left:12px;flex-direction:row-reverse}
+.zone,.dragz{position:absolute;top:0;bottom:0;display:none;pointer-events:auto;touch-action:none}
+.zone{width:50%;align-items:flex-end;padding:0 0 26px 22px}.zl{left:0}.zr{right:0;justify-content:flex-end;padding:0 22px 26px 0}
+.zone svg{width:42px;height:42px;opacity:.3}.zone.down svg{opacity:.85}
+.hud.m-sides .zone{display:flex}.hud.m-drag .dragz{display:block}
+.dragz{left:0;width:58%}.hud.lefty .dragz{left:auto;right:0}
+.dtrack{position:absolute;left:18px;bottom:34px;width:150px;height:12px;border-radius:6px;background:var(--glass);border:2px solid rgba(255,246,236,.35);display:none}
+.dtrack i{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.hud.m-drag .dtrack,.hud.m-tilt .dtrack{display:block}.hud.lefty .dtrack{left:auto;right:18px}
+.hud.m-tilt .pad.l,.hud.m-sides .pad.l,.hud.m-drag .pad.l{display:none!important}
 @media (hover:none),(pointer:coarse){.pad{display:flex}}
 body.touch .pad{display:flex}
-@container (max-width:560px){.gauge{left:auto;right:10px;transform:none;top:64px;bottom:auto;width:118px}.cb{width:60px;height:60px}.pad.l{gap:8px}}
+@container (max-width:560px){.gauge{left:auto;right:10px;transform:none;top:64px;bottom:auto;width:118px}.hud{--cbb:60px}.pad.l{gap:8px}}
 #pop{position:absolute;left:0;right:0;top:30%;padding:0 16px;text-align:center;font-size:clamp(22px,5cqw,32px);color:var(--gold);text-shadow:0 3px 0 rgba(36,18,48,.65);opacity:0}
 #pop.go{animation:pop 1.1s ease-out}
 @keyframes pop{0%{opacity:0;transform:translateY(12px) scale(.9)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
@@ -91,12 +105,17 @@ body.touch .pad{display:flex}
 #cd.go{animation:cd .9s ease-out}
 @keyframes cd{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:scale(.9)}}
 @media (prefers-reduced-motion:reduce){#pop.go,#cd.go{opacity:1}}
-@container (max-height:460px){.cb{width:72px;height:72px}.pad.r{gap:12px}.top{top:10px}.gauge{left:auto;right:10px;transform:none;top:62px;bottom:auto;width:124px}}
+@container (max-height:460px){.hud{--cbb:70px}.pcol{gap:12px}.pad.r{gap:12px}.top{top:10px}.gauge{left:auto;right:10px;transform:none;top:62px;bottom:auto;width:124px}}
 </style>
 <div class="hud" id="hud" hidden>
+  <div class="zone zl" data-k="l"><svg aria-hidden="true"><use href="#icL"/></svg></div>
+  <div class="zone zr" data-k="r"><svg aria-hidden="true"><use href="#icR"/></svg></div>
+  <div class="dragz" id="dragZ"></div>
+  <div class="dtrack" aria-hidden="true"><i id="dKnob"></i></div>
   <div class="top">
     <div class="score disp"><b id="hScore">0</b><span id="hDist">0.00 km</span><span><svg aria-hidden="true"><use href="#icCoin"/></svg><b id="hCoin" style="font:inherit;display:inline">0</b>&nbsp;·&nbsp;<i id="hBest" style="font-style:normal">Best 0</i></span></div>
     <div class="icons">
+      <button class="ib" id="bCam" aria-label="Change camera"><svg aria-hidden="true"><use href="#icCam"/></svg></button>
       <button class="ib" id="bMute" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="icWave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path id="icMute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <button class="ib" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
     </div>
@@ -113,8 +132,11 @@ body.touch .pad{display:flex}
     <button class="cb" data-k="r" aria-label="Steer right"><svg><use href="#icR"/></svg></button>
   </div>
   <div class="pad r">
-    <button class="cb nit" data-k="n" aria-label="Nitro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><small>Nitro</small></button>
-    <button class="cb" data-k="b" aria-label="Brake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><small>Brake</small></button>
+    <div class="pcol">
+      <button class="cb" data-k="b" aria-label="Brake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><small>Brake</small></button>
+      <button class="cb nit" data-k="n" aria-label="Nitro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><small>Nitro</small></button>
+    </div>
+    <button class="cb gas" data-k="g" aria-label="Gas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><small>Gas</small></button>
   </div>
 </div>
 
@@ -151,7 +173,7 @@ h2{font-size:clamp(28px,6cqw,44px);text-shadow:0 3px 0 var(--sun)}
 .mcol{width:min(400px,46cqw);display:grid;gap:12px}
 .loadout{margin:0;color:var(--soft);font-weight:700}
 .btn.big{min-height:60px;font-size:26px;width:100%}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tile{display:grid;justify-items:center;gap:4px;padding:10px 6px;min-height:74px;border-radius:16px;border:2px solid rgba(255,246,236,.18);background:var(--card);font-weight:700;font-size:14px;line-height:1.2}
 .tile svg{width:34px;height:24px;color:var(--gold)}
 .mfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -193,6 +215,18 @@ h2{font-size:clamp(28px,6cqw,44px);text-shadow:0 3px 0 var(--sun)}
 .seg button{flex:1;min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--soft);font-weight:700;font-size:14px;padding:0 6px}
 .seg button.on{background:var(--sun);color:#fff}
 @container (max-width:700px){.mcards{grid-template-columns:repeat(2,minmax(0,1fr))}.opts{grid-template-columns:minmax(0,1fr)}}
+
+/* controls */
+.ctl{width:min(860px,100%);text-align:left}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.cgrid .wide{grid-column:1/-1}
+.chelp{margin:2px 0 0;font-size:14px;color:var(--soft)}.chelp.warn{color:#ffb4a4}
+.srow{display:flex;gap:8px;align-items:center}.srow .seg{flex:1}
+.tmeter{position:relative;height:8px;margin-top:8px;border-radius:4px;background:rgba(255,246,236,.14)}
+.tmeter::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:rgba(255,246,236,.4)}
+.tmeter i{position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--nitro);z-index:1}
+@container (max-width:620px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+@container (max-height:460px){.cgrid{gap:6px 16px}.cgrid .wide{grid-column:auto}.ctl .seg button{min-height:36px}.chelp{font-size:13px}.ctl .stop h2{font-size:26px}}
 /* results, stats, forms, leaderboard */
 .big{font:400 clamp(52px,14cqw,92px)/1 'Russo One',sans-serif;color:var(--gold);text-shadow:0 5px 0 rgba(0,0,0,.25)}
 .slab{margin:0 0 -8px;color:var(--soft);font-weight:700}
@@ -273,9 +307,10 @@ h2{font-size:clamp(28px,6cqw,44px);text-shadow:0 3px 0 var(--sun)}
       <button class="tile" id="bGarage"><svg viewBox="0 0 120 70" aria-hidden="true"><use href="#bk"/></svg>Garage</button>
       <button class="tile" id="bRiders"><svg aria-hidden="true"><use href="#icHelm"/></svg>Riders</button>
       <button class="tile" id="bMapW"><svg aria-hidden="true"><use href="#icMap"/></svg>Map &amp; weather</button>
+      <button class="tile" id="bCtl"><svg aria-hidden="true"><use href="#icPad"/></svg>Controls</button>
     </div>
     <div class="mfoot"><button class="btn alt sm flipb" id="bFlip"><svg aria-hidden="true"><use href="#icFlip"/></svg>Flip screen</button>
-      <p class="hint kbd">← → steer · ↓ brake · Space nitro · P pause</p><p class="hint tch">Left buttons steer. Right buttons brake and fire nitro.</p></div>
+      <p class="hint kbd">← → steer · ↑ gas · ↓ brake · Space nitro · C camera · P pause</p><p class="hint tch">Change steering and camera in Controls.</p></div>
   </div></div>
 </div>
 
@@ -301,6 +336,20 @@ h2{font-size:clamp(28px,6cqw,44px);text-shadow:0 3px 0 var(--sun)}
     </div>
   </div>
 </div>
+
+<div class="ov solid" id="ctlOv" hidden><div class="in ctl">
+  <div class="stop"><button class="btn alt sm" id="bCtlBack"><svg aria-hidden="true"><use href="#icL"/></svg>Back</button><h2>Controls</h2><span></span></div>
+  <div class="cgrid">
+    <div class="opt wide"><span>Steering</span><div class="seg" data-c="steer"><button data-v="buttons">Buttons</button><button data-v="tilt">Tilt phone</button><button data-v="sides">Tap sides</button><button data-v="drag">Drag</button></div><p class="chelp" id="steerHelp"></p></div>
+    <div class="opt wide" id="tiltRow"><span>Tilt sensitivity</span><div class="srow"><div class="seg" data-c="tiltSens"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><button class="mini" id="bCenter">Set center</button></div><div class="tmeter"><i id="tKnob"></i></div></div>
+    <div class="opt wide"><span>Camera</span><div class="seg" data-c="cam"><button data-v="chase">Chase</button><button data-v="close">Close</button><button data-v="far">Far</button><button data-v="helmet">Helmet</button><button data-v="top">Top</button></div></div>
+    <div class="opt"><span>Steering speed</span><div class="seg" data-c="steerSpd"><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div></div>
+    <div class="opt"><span>Accelerate</span><div class="seg" data-c="gas"><button data-v="auto">Automatic</button><button data-v="button">Gas button</button></div></div>
+    <div class="opt"><span>Steer buttons on</span><div class="seg" data-c="hand"><button data-v="right">Left side</button><button data-v="left">Right side</button></div></div>
+    <div class="opt"><span>Button size</span><div class="seg" data-c="size"><button data-v="small">Small</button><button data-v="medium">Medium</button><button data-v="large">Large</button></div></div>
+    <div class="opt"><span>Vibration on crash</span><div class="seg" data-c="vib"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+  </div>
+</div></div>
 
 <div class="ov solid" id="lbOv" hidden><div class="in lb">
   <div class="lbh"><h2>Leaderboard</h2><div class="acts"><button class="btn alt sm" id="bLBRefresh">Refresh</button><button class="btn sm" id="bLBBack">Back</button></div></div>
@@ -333,7 +382,7 @@ h2{font-size:clamp(28px,6cqw,44px);text-shadow:0 3px 0 var(--sun)}
 
 <div class="ov" id="pauseOv" hidden><div class="in">
   <h2>Paused</h2>
-  <div class="row"><button class="btn" id="bResume">Resume</button><button class="btn alt" id="bQuit">Quit to menu</button><button class="btn alt flipb" id="bFlip2"><svg aria-hidden="true"><use href="#icFlip"/></svg>Flip screen</button></div>
+  <div class="row"><button class="btn" id="bResume">Resume</button><button class="btn alt" id="bCtl2"><svg aria-hidden="true"><use href="#icPad"/></svg>Controls</button><button class="btn alt" id="bQuit">Quit to menu</button><button class="btn alt flipb" id="bFlip2"><svg aria-hidden="true"><use href="#icFlip"/></svg>Flip screen</button></div>
 </div></div>
 
 <div class="ov" id="overOv" hidden><div class="in">
