@@ -4,6 +4,51 @@
 const T=THREE,C=HRM.C;
 const LEN=720,ZC=-LEN/2+60,ROAD_W=14,TILE=24;
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+/* ---------- curved road: every vertex ahead of the bike is shifted sideways and up/down ----------
+   The bike stays at z=0 on a straight local road; the world ahead bends to follow the track.
+   13 samples, 40 m apart (from 40 m behind to 440 m ahead), smoothed in the shader. */
+const BEND={uBX:{value:new Float32Array(13)},uBY:{value:new Float32Array(13)},uBendOn:{value:1}};
+const BEND_GLSL='uniform float uBX[13];uniform float uBY[13];uniform float uBendOn;\n'+
+ 'vec2 hrBend(float z){if(uBendOn<0.5)return vec2(0.0);float f=clamp(1.0-z/40.0,0.0,11.999);float fi=floor(f);float t=f-fi;'+
+ 'int i=int(fi);int i0=int(max(fi-1.0,0.0));int i2=int(min(fi+1.0,12.0));int i3=int(min(fi+2.0,12.0));'+
+ 'vec4 X=vec4(uBX[i0],uBX[i],uBX[i2],uBX[i3]);vec4 Y=vec4(uBY[i0],uBY[i],uBY[i2],uBY[i3]);float t2=t*t;float t3=t2*t;'+
+ 'vec4 w=vec4(-0.5*t3+t2-0.5*t,1.5*t3-2.5*t2+1.0,-1.5*t3+2.0*t2+0.5*t,0.5*t3-0.5*t2);return vec2(dot(X,w),dot(Y,w));}\n';
+const PV='#include <project_vertex>',WV='#include <worldpos_vertex>',SV='vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );';
+const PV2='vec4 mvPosition = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nmvPosition = instanceMatrix * mvPosition;\n#endif\nvec4 hrW = modelMatrix * mvPosition;vec2 hrB = hrBend(hrW.z);hrW.x += hrB.x;hrW.y += hrB.y;\nmvPosition = viewMatrix * hrW;\ngl_Position = projectionMatrix * mvPosition;\n';
+const WV2='#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )\nvec4 worldPosition = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nworldPosition = instanceMatrix * worldPosition;\n#endif\nworldPosition = modelMatrix * worldPosition;\nvec2 hrB2 = hrBend(worldPosition.z);worldPosition.x += hrB2.x;worldPosition.y += hrB2.y;\n#endif\n';
+const SV2='vec4 hrC = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );vec2 hrB = hrBend(hrC.z);hrC.x += hrB.x;hrC.y += hrB.y;vec4 mvPosition = viewMatrix * hrC;';
+T.Material.prototype.onBeforeCompile=function(sh){if(this.userData&&this.userData.noBend)return;let v=sh.vertexShader;if(!v.includes(PV)&&!v.includes(SV))return;
+ sh.vertexShader=BEND_GLSL+v.replace(PV,PV2).replace(WV,WV2).replace(SV,SV2);Object.assign(sh.uniforms,BEND);};
+T.Material.prototype.customProgramCacheKey=function(){return this.userData&&this.userData.noBend?'hr-flat':'hr-bend';};
+const noBend=o=>o.traverse(m=>{if(m.material)[].concat(m.material).forEach(x=>{if(!x.userData.noBend){x.userData.noBend=true;x.needsUpdate=true;}});});
+
+/* track: straights, curves, sharp S-curves, and now and then a mountain road with climbs and drops */
+function makeTrack(){
+ const st=4,TK={};let kx,HX,X,Y,sec,pos,nextMt,bumps;
+ const clampH=()=>HX.length?HX[HX.length-1]:0;
+ function push(k,sc){const h=(HX.length?HX[HX.length-1]:0)+k*st,x=(X.length?X[X.length-1]:0)+h*st;kx.push(k);HX.push(h);X.push(x);sec.push(sc);
+  const s=(kx.length-1)*st;let y=0;for(const b of bumps)if(s>b.s0&&s<b.s0+b.L)y+=b.A*.5*(1-Math.cos(2*Math.PI*(s-b.s0)/b.L));Y.push(y);}
+ function curve(R,dir,sc,maxTurn){const k=dir/R,ramp=Math.round(rnd(60,100)/st);let turn=Math.min(maxTurn||.5,rnd(.25,.55));
+  const hold=Math.max(0,Math.round((turn*R-ramp*st)/st));
+  for(let i=0;i<ramp;i++)push(k*(i+.5)/ramp,sc);for(let i=0;i<hold;i++)push(k,sc);for(let i=0;i<ramp;i++)push(k*(1-(i+.5)/ramp),sc);}
+ function straight(len,sc){for(let i=0;i<Math.round(len/st);i++)push(0,sc);}
+ const pickDir=()=>{const h=clampH();return Math.abs(h)>.22?-Math.sign(h):(Math.random()<.5?-1:1);};
+ function plan(){const p=kx.length*st;
+  if(p>=nextMt){/* mountain road: tight bends, climbs and drops for about 1.4 km */
+   const end=p+rnd(1200,1600);let s0=p+60,up=true;while(s0<end-200){const L=rnd(220,360);bumps.push({s0,L,A:up?rnd(12,24):-rnd(7,14)});s0+=L+rnd(0,60);up=!up;}
+   while(kx.length*st<end){if(Math.random()<.25)straight(rnd(40,110),2);else curve(rnd(140,260),pickDir(),2,.55);}
+   straight(rnd(120,220),0);nextMt=kx.length*st+rnd(3200,4600);return;}
+  const r=Math.random();
+  if(r<.28)straight(rnd(140,380),0);
+  else if(r<.55){const d=pickDir(),R=rnd(150,230);curve(R,d,1,.42);straight(rnd(10,50),1);curve(R*rnd(.9,1.15),-d,1,.42);}
+  else curve(rnd(230,480),pickDir(),0,.5);}
+ TK.reset=()=>{kx=[];HX=[];X=[];Y=[];sec=[];bumps=[];nextMt=rnd(1800,2600);straight(260,0);};
+ TK.ensure=s=>{while(kx.length*st<s+700)plan();};
+ const at=(arr,s)=>{if(s<=0)return arr[0]||0;const f=s/st,i=Math.floor(f),t=f-i;if(i+1>=arr.length)return arr[arr.length-1];return arr[i]+(arr[i+1]-arr[i])*t;};
+ TK.X=s=>at(X,s);TK.Y=s=>at(Y,s);TK.HX=s=>at(HX,s);TK.K=s=>at(kx,s);TK.sec=s=>sec[Math.max(0,Math.min(sec.length-1,Math.floor(s/st)))]||0;
+ TK.HY=s=>(at(Y,s+st)-at(Y,Math.max(0,s-st)))/(s>st?2*st:st);
+ TK.reset();return TK;}
+
 const lam=(h,o)=>{const m=new T.MeshLambertMaterial(o||{});m.color=C(h);return m;};
 function ctex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.encoding=T.sRGBEncoding;return t;}
 function noiseFill(g,w,h,base,n,cols,sz){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.fillStyle=pick(cols);const s=sz?rnd(sz[0],sz[1]):2;g.fillRect(Math.random()*w,Math.random()*h,s,s*(sz&&sz[2]?rnd(1,sz[2]):1));}}
@@ -62,9 +107,9 @@ function create(renderer,scene){
   g.fillStyle='rgba(0,0,0,.10)';for(const lx of[1.6,5.3,8.7,12.4])g.fillRect(X(lx-.5),0,X(1),h);},1,LEN/TILE);
  roadTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const roadMat=new T.MeshStandardMaterial({map:roadTex,roughness:.88,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
- const road=new T.Mesh(new T.PlaneGeometry(ROAD_W,LEN),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.03,ZC);road.receiveShadow=true;scene.add(road);
+ const road=new T.Mesh(new T.PlaneGeometry(ROAD_W,LEN,1,180),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.03,ZC);road.receiveShadow=true;scene.add(road);
  const shoulderMat=new T.MeshStandardMaterial({roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- const shoulder=new T.Mesh(new T.PlaneGeometry(17,LEN),shoulderMat);shoulder.rotation.x=-Math.PI/2;shoulder.position.set(0,.015,ZC);shoulder.receiveShadow=true;scene.add(shoulder);
+ const shoulder=new T.Mesh(new T.PlaneGeometry(17,LEN,1,180),shoulderMat);shoulder.rotation.x=-Math.PI/2;shoulder.position.set(0,.015,ZC);shoulder.receiveShadow=true;scene.add(shoulder);
  const railTex=()=>ctex(64,32,(g,w)=>{g.fillStyle='#5f566a';g.fillRect(2,9,6,23);g.fillStyle='#dcd6e0';g.fillRect(0,5,w,10);g.fillStyle='#9d95a8';g.fillRect(0,12,w,3);},LEN/4,1);
  const rtL=railTex(),rtR=railTex();
  /* per-map content */
@@ -73,11 +118,11 @@ function create(renderer,scene){
  const geo=(k,f)=>G[k]||(G[k]=f());
  function mover(o,span,re){mapG.add(o);movers.push({o,span,re});return o;}
  function shadowy(o){o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});return o;}
- function flatPlane(w,x,y,mat,len){const m=new T.Mesh(new T.PlaneGeometry(w,len||LEN),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,ZC);m.receiveShadow=true;mapG.add(m);return m;}
+ function flatPlane(w,x,y,mat,len){const m=new T.Mesh(new T.PlaneGeometry(w,len||LEN,1,Math.ceil((len||LEN)/5)),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,ZC);m.receiveShadow=true;mapG.add(m);return m;}
  function scrolling(t,per){scrollTex.push({t,per});}
  function rails(kinds){kinds.forEach((k,i)=>{const s=i?1:-1;if(!k)return;
-  if(k==='metal'){const t=s<0?rtL:rtR;const m=new T.Mesh(geo('railG',()=>new T.PlaneGeometry(LEN,1)),new T.MeshLambertMaterial({map:t,alphaTest:.5,side:T.DoubleSide}));m.rotation.y=-s*Math.PI/2;m.position.set(s*7.7,.5,ZC);m.receiveShadow=true;mapG.add(m);}
-  else{const m=new T.Mesh(new T.BoxGeometry(.5,.8,LEN),lam(0xb8b2aa));m.position.set(s*8.0,.4,ZC);m.receiveShadow=true;m.castShadow=true;mapG.add(m);}});}
+  if(k==='metal'){const t=s<0?rtL:rtR;const m=new T.Mesh(geo('railG',()=>new T.PlaneGeometry(LEN,1,180,1)),new T.MeshLambertMaterial({map:t,alphaTest:.5,side:T.DoubleSide}));m.rotation.y=-s*Math.PI/2;m.position.set(s*7.7,.5,ZC);m.receiveShadow=true;mapG.add(m);}
+  else{const m=new T.Mesh(new T.BoxGeometry(.5,.8,LEN,1,1,180),lam(0xb8b2aa));m.position.set(s*8.0,.4,ZC);m.receiveShadow=true;m.castShadow=true;mapG.add(m);}});}
  function lamps(sides){for(let i=0;i<12;i++)for(const s of sides){const g=new T.Group();
   const p=new T.Mesh(geo('pole',()=>new T.CylinderGeometry(.08,.12,7,8)),geo('poleM',()=>lam(0x4a4652)));p.position.y=3.5;p.castShadow=true;
   const arm=new T.Mesh(geo('arm',()=>new T.BoxGeometry(1.7,.12,.12)),G.poleM);arm.position.set(-s*.8,6.95,0);arm.castShadow=true;
@@ -195,11 +240,21 @@ function create(renderer,scene){
   const ms=q==='high'?2048:1024;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}sun.shadow.mapSize.set(ms,ms);
   scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}});
   makeRain(q==='low'?500:q==='medium'?1100:1800);if(rain)rain.visible=W.rain;W.shadows=sh;}
- W.setMap=id=>{if(!MAPS[id])id='city';buildMap(id);};
+ W.setMap=id=>{if(!MAPS[id])id='city';buildMap(id);noBend(skyG);};
+ /* the track under the bike */
+ const TK=makeTrack();W.s=0;W.kx=0;W.section=0;let ridgeLift=1;
+ W.resetTrack=()=>{TK.reset();W.s=0;W.kx=0;W.section=0;};
+ W.rel=dd=>{const s=W.s;return{x:TK.X(s+dd)-TK.X(s)-TK.HX(s)*dd,y:TK.Y(s+dd)-TK.Y(s)-TK.HY(s)*dd};};
+ W.bendOn=on=>{BEND.uBendOn.value=on?1:0;};
+ function trackFrame(dt,d){W.s+=d;TK.ensure(W.s);const s=W.s,x0=TK.X(s),y0=TK.Y(s),hx=TK.HX(s),hy=TK.HY(s),bx=BEND.uBX.value,by=BEND.uBY.value;
+  for(let j=0;j<13;j++){const dj=(j-1)*40,sj=Math.max(0,s+dj);bx[j]=TK.X(sj)-x0-hx*dj;by[j]=TK.Y(sj)-y0-hy*dj;}
+  W.kx=TK.K(s);W.section=TK.sec(s);skyG.rotation.y=Math.atan(hx)*.4;
+  const lt=W.section===2?1.75:1;ridgeLift+=(lt-ridgeLift)*Math.min(1,dt*.6);for(const m of ridges)m.scale.y=ridgeLift;}
  W.setAtmos=(time,rn)=>{W.time=ATM[time]?time:'sunset';W.rain=!!rn;applyAtmos();};
  W.setQuality=q=>{W.q=['low','medium','high'].includes(q)?q:'medium';applyQuality();};
  /* every frame */
  W.update=(dt,d,cam,px,t,speed)=>{
+  trackFrame(dt,d);
   roadTex.offset.y=(roadTex.offset.y+d/TILE)%1;rtL.offset.x=(rtL.offset.x+d/4)%1;rtR.offset.x=((rtR.offset.x-d/4)%1+1)%1;
   for(const s of scrollTex)s.t.offset.y=(s.t.offset.y+d/s.per)%1;
   if(sea){const st=sea.userData.t;st.offset.y=(st.offset.y+d/18+dt*.01)%1;st.offset.x=(st.offset.x+dt*.004)%1;}
@@ -212,7 +267,7 @@ function create(renderer,scene){
    if(W.time!=='day'){nextFlash-=dt;if(nextFlash<0){flash=.35;nextFlash=rnd(7,16);if(W.onThunder)setTimeout(W.onThunder,rnd(300,1200));}}}
   if(flash>0){flash=Math.max(0,flash-dt);const f=(flash>.25||(flash<.15&&flash>.08))?1:0;U.flash.value=f*.55;hemi.intensity=W.baseHemi+f*2.2;}
  };
- W.ROAD_W=ROAD_W;
+ W.ROAD_W=ROAD_W;noBend(skyG);
  W.setQuality('medium');
  return W;}
 

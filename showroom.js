@@ -38,9 +38,17 @@ function create(renderer){
  /* view */
  S.yaw=.75;S.auto=true;S.idle=0;
  S.drag=d=>{S.yaw+=d;S.auto=false;S.idle=0;};
- S.update=(dt,w,h,layout)=>{S.idle+=dt;if(!S.auto&&S.idle>4)S.auto=true;if(S.auto)S.yaw+=dt*.32;turn.rotation.y=S.yaw;
+ /* close-up on the rider's face: S.zoomOn turns it on, S.focusObj is the head */
+ S.zoomOn=false;S.zoom=0;S.focusObj=null;const fp=new T.Vector3(),cp=new T.Vector3(),lp=new T.Vector3();
+ S.update=(dt,w,h,layout)=>{S.idle+=dt;if(!S.auto&&S.idle>4)S.auto=true;
+  S.zoom+=((S.zoomOn&&S.focusObj?1:0)-S.zoom)*Math.min(1,dt*3.5);
+  if(S.auto){if(S.zoomOn){const tg=Math.PI-.38;let d=(tg-S.yaw)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;S.yaw+=d*Math.min(1,dt*2.2);}else S.yaw+=dt*.32;}
+  turn.rotation.y=S.yaw;
   const asp=w/h,narrow=asp<1;cam.aspect=asp;const f=narrow?52:30;if(cam.fov!==f)cam.fov=f;
-  const rd=layout==='rider',dist=narrow?(rd?9.8:8.6):(rd?8.9:6.6);cam.position.set(0,narrow?2.3:(rd?1.95:1.55),dist);cam.lookAt(0,narrow?.7:(rd?1.02:.78),0);
+  const rd=layout==='rider',dist=narrow?(rd?9.8:8.6):(rd?8.9:6.6);cp.set(0,narrow?2.3:(rd?1.95:1.55),dist);lp.set(0,narrow?.7:(rd?1.02:.78),0);
+  if(S.zoom>.001&&S.focusObj){S.focusObj.getWorldPosition(fp);const z=S.zoom*S.zoom*(3-2*S.zoom);
+   cp.lerp(fp.clone().add(new T.Vector3(0,.1,narrow?2.7:2.0)),z);lp.lerp(fp.clone().add(new T.Vector3(0,.01,0)),z);}
+  cam.position.copy(cp);cam.lookAt(lp);
   const ox=narrow?0:w*-.03,oy=narrow?h*.08:h*(rd?.06:.12);cam.setViewOffset(w,h,ox,oy,w,h);cam.updateProjectionMatrix();
   ringM.color.setHSL(.05+Math.sin(performance.now()*.001)*.01,1,.55).convertSRGBToLinear();};
  return S;}

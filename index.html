@@ -132,7 +132,7 @@ body.touch .pad{display:flex}
   <div id="pop"></div>
   <div id="cd"></div>
   <div class="gauge">
-    <svg viewBox="0 0 200 112" aria-label="Speed"><path d="M8 106 A92 92 0 0 1 192 106 Z" fill="rgba(36,18,48,.62)"/><path d="M22 104 A78 78 0 0 1 178 104" fill="none" stroke="rgba(255,246,236,.18)" stroke-width="12" stroke-linecap="round"/><path id="arc" d="M22 104 A78 78 0 0 1 178 104" fill="none" stroke="#ff6b35" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/><text id="hSpd" x="100" y="86" text-anchor="middle" font-family="Russo One, sans-serif" font-size="42" fill="#fff6ec">0</text><text x="100" y="104" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="700" font-size="14" fill="#e8d6e4">km/h</text></svg>
+    <svg viewBox="0 0 200 112" aria-label="Speed"><path d="M8 106 A92 92 0 0 1 192 106 Z" fill="rgba(36,18,48,.62)"/><path d="M22 104 A78 78 0 0 1 178 104" fill="none" stroke="rgba(255,246,236,.18)" stroke-width="12" stroke-linecap="round"/><path id="arc" d="M22 104 A78 78 0 0 1 178 104" fill="none" stroke="#ff6b35" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/><line id="g100" x1="100" y1="38" x2="100" y2="14" stroke="#fff6ec" stroke-width="3.5" stroke-linecap="round"><title>100 km/h: below it a hit only slows you</title></line><text id="hSpd" x="100" y="86" text-anchor="middle" font-family="Russo One, sans-serif" font-size="42" fill="#fff6ec">0</text><text x="100" y="104" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="700" font-size="14" fill="#e8d6e4">km/h</text></svg>
     <div class="nlab"><span>Nitro</span><span id="hNit">60%</span></div>
     <div class="nbar"><i id="nFill"></i></div>
   </div>
@@ -189,6 +189,8 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
 .lnav button.on{border-color:var(--sun);color:#fff;background:rgba(255,107,53,.25)}
 .arr{position:absolute;top:42%;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,246,236,.5);background:rgba(36,18,48,.6);display:grid;place-items:center;padding:0}
 .arr svg{width:30px;height:30px}.arr.l{left:108px}.arr.r{right:14px}
+.arr.zm{right:14px;top:calc(42% + 68px)}.arr.zm svg{width:26px;height:26px}.arr.zm[aria-pressed=true]{background:var(--sun);border-color:#fff}
+.swb.none{background:linear-gradient(135deg,#3a2e44 44%,#ff6b6b 44% 56%,#3a2e44 56%)}
 .lbot{position:absolute;left:108px;right:14px;bottom:12px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:18px;align-items:center;padding:12px 14px;border-radius:22px;background:linear-gradient(180deg,rgba(36,18,48,.55),rgba(26,14,34,.9));border:2px solid rgba(255,246,236,.1)}
 .ltitle{position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:44%;text-align:center;pointer-events:none!important;display:grid;justify-items:center;gap:2px}
 .tier{color:var(--gold);font-size:15px;line-height:1;letter-spacing:2px}
@@ -221,7 +223,7 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
 @container (max-width:560px){.lnav{position:static;display:flex;margin-top:10px}.lnav button{flex:1;width:auto;min-height:52px}.arr.l{left:14px}.lbot{grid-template-columns:minmax(0,1fr);left:14px}.lact{grid-column:auto}.ltitle{max-width:none;top:136px;left:14px;right:14px;transform:none;justify-items:start;text-align:left}.skind{justify-content:flex-start}.mcards{grid-template-columns:repeat(2,minmax(0,1fr))}.lmaps{grid-template-columns:minmax(0,1fr);left:14px}}
 @container (max-height:460px){.ltop .chip{min-height:44px}.ib2{width:42px;height:42px}.coins{min-height:42px}.lnav{top:64px;gap:6px}.lnav button{min-height:50px;width:76px}
  .lbot{padding:8px 12px;gap:12px}.sb{line-height:1.3;grid-template-columns:70px minmax(0,1fr) 58px}.swb{width:24px;height:24px}.sw{gap:5px}.lbot.rider .swb{width:22px;height:22px}.lbot.rider .sw{gap:4px}
- .btn.play{min-height:54px;min-width:170px;font-size:25px}.lact{min-width:170px}.lact .btn.gold{min-height:42px}.sname{font-size:24px}.btn{min-height:44px;font-size:17px}.mth{height:38px}.lmaps{padding:8px 12px}.arr{top:36%;width:50px;height:50px}.arr.l{left:102px}}
+ .btn.play{min-height:54px;min-width:170px;font-size:25px}.lact{min-width:170px}.lact .btn.gold{min-height:42px}.sname{font-size:24px}.btn{min-height:44px;font-size:17px}.mth{height:38px}.lmaps{padding:8px 12px}.arr{top:36%;width:50px;height:50px}.arr.zm{top:calc(36% + 58px)}.arr.l{left:102px}}
 /* settings */
 .setov{background:rgba(10,6,14,.82);padding:14px;text-align:left}
 .sbox{margin:auto;width:min(940px,100%);height:min(100%,620px);display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:22px;background:linear-gradient(180deg,#2b1736,#170d1e);border:2px solid rgba(255,246,236,.12);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -297,6 +299,7 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
   </nav>
   <button class="arr l" id="bPrev" aria-label="Previous"><svg><use href="#icL"/></svg></button>
   <button class="arr r" id="bNext" aria-label="Next"><svg><use href="#icR"/></svg></button>
+  <button class="arr zm" id="bZoom" aria-label="Zoom in on the rider" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button>
   <div class="ltitle" id="ltitle"><div class="tier" id="sTier"></div><div class="sname" id="sName">Scout 150</div><div class="skind"><span id="sKind"></span><span class="ptag" id="sPrice"></span></div></div>
   <div class="lbot" id="lbot">
     <div id="sStats"></div>
@@ -311,8 +314,8 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
     <div>
       <div class="mcards" id="mapCards"></div>
       <div class="mopts">
-        <div class="opt"><span>Time</span><div class="seg" data-e="time"><button data-v="day">Day</button><button data-v="sunset">Sunset</button><button data-v="night">Night</button></div></div>
-        <div class="opt"><span>Weather</span><div class="seg" data-e="rain"><button data-v="false">Clear</button><button data-v="true">Rain</button></div></div>
+        <div class="opt"><span>Time</span><div class="seg" data-e="time"><button data-v="auto">Auto</button><button data-v="day">Day</button><button data-v="sunset">Sunset</button><button data-v="night">Night</button></div></div>
+        <div class="opt"><span>Weather</span><div class="seg" data-e="rain"><button data-v="auto">Auto</button><button data-v="false">Clear</button><button data-v="true">Rain</button></div></div>
       </div>
     </div>
     <button class="btn play" id="bStart2">PLAY<svg aria-hidden="true"><use href="#icR"/></svg></button>
