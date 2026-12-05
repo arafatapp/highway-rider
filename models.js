@@ -33,7 +33,20 @@ const M={
  carbon:std(0x24242a,{roughness:.3,metalness:.4}), seat:std(0x1c1a1f,{roughness:.85}), engine:std(0x3b3b44,{metalness:.75,roughness:.35}),
  glass:std(0xaad8ff,{transparent:true,opacity:.42,roughness:.04,metalness:.3}), tint:std(0x10131a,{roughness:.08,metalness:.7}),
  gold:std(0xd4a531,{metalness:1,roughness:.28}), red:std(0xd8202a,{roughness:.35}), orange:std(0xff7a1a,{roughness:.4}), white:std(0xf4f2ee,{roughness:.35}),
- head:glow(0xfff6e2), tail:glow(0xff2232), amber:glow(0xffa21a), plate:std(0xf2f2f2,{roughness:.6})};
+ head:glow(0xfff6e2), tail:glow(0xff2232), amber:glow(0xffa21a), plate:std(0xf2f2f2,{roughness:.6}), amberLens:std(0xffa21a,{roughness:.2,metalness:.1})};
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;}
+(()=>{const tr=ctex(64,64,(g,w,h)=>{g.fillStyle='#1d1c22';g.fillRect(0,0,w,h);g.fillStyle='#0d0c10';
+  for(const [y0,y1] of [[0,10],[54,64]])for(let x=0;x<w;x+=8){g.beginPath();g.moveTo(x,y0);g.lineTo(x+4,y0);g.lineTo(x+7,y1);g.lineTo(x+3,y1);g.fill();}
+  g.fillStyle='#2a2930';g.fillRect(0,18,w,2);g.fillRect(0,44,w,2);});
+ tr.wrapS=tr.wrapT=T.RepeatWrapping;tr.repeat.set(14,1);M.tyre.map=tr;})();
+M.rotor=new T.MeshStandardMaterial({map:ctex(128,128,(g,w)=>{const c=w/2;g.clearRect(0,0,w,w);g.fillStyle='#c9ccd4';g.beginPath();g.arc(c,c,62,0,7);g.arc(c,c,34,0,7,true);g.fill();
+  g.fillStyle='#8a8d96';g.beginPath();g.arc(c,c,34,0,7);g.arc(c,c,14,0,7,true);g.fill();g.globalCompositeOperation='destination-out';
+  for(let k=0;k<24;k++){const a=k/24*Math.PI*2;for(const r of[44,54]){g.beginPath();g.arc(c+Math.cos(a+(r>50?.13:0))*r,c+Math.sin(a+(r>50?.13:0))*r,3.2,0,7);g.fill();}}
+  for(let k=0;k<5;k++){const a=k/5*Math.PI*2;g.beginPath();g.arc(c+Math.cos(a)*24,c+Math.sin(a)*24,6,0,7);g.fill();}}),alphaTest:.5,metalness:.85,roughness:.35,side:T.DoubleSide});
+const PLATES={};
+function plateMat(txt){if(PLATES[txt])return PLATES[txt];const t=ctex(128,72,(g,w,h)=>{g.fillStyle='#f4f1e6';g.fillRect(0,0,w,h);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#16161a';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+2);});
+ return PLATES[txt]=new T.MeshStandardMaterial({map:t,roughness:.45,metalness:.1});}
+const accentOf=h=>{const c=new T.Color(h);return(.2126*c.r+.7152*c.g+.0722*c.b)>.55?0x1b1b21:0xf4f2ee;};
 
 /* ---------- geometry helpers ---------- */
 function mesh(geo,mat,parent,x,y,z){const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m;}
@@ -56,9 +69,15 @@ function ball(parent,p,r,mat){return mesh(new T.SphereGeometry(r,16,12),mat,pare
 function box(parent,w,h,d,mat,x,y,z){return mesh(new T.BoxGeometry(w,h,d),mat,parent,x,y,z);}
 function disc(parent,r,w,mat,x,y,z,seg){const g=new T.CylinderGeometry(r,r,w,seg||24);g.rotateZ(Math.PI/2);return mesh(g,mat,parent,x,y,z);}
 function lamp(parent,w,h,mat,x,y,z){const m=box(parent,w,h,.03,mat,x,y,z);m.castShadow=false;return m;}
+function chain(b,pz,py,rz,R){disc(b,.12,.012,M.alu,-.1,R,rz,28);disc(b,.05,.02,M.black,-.1,py,pz,14);rod(b,V(-.1,py+.05,pz),V(-.1,R+.12,rz),.009,.009,M.black,5);rod(b,V(-.1,py-.05,pz),V(-.1,R-.12,rz),.009,.009,M.black,5);}
+function mirror(b,a,c){rod(b,a,c,.009,.009,M.black,6);const m=mesh(new T.SphereGeometry(.05,14,10),M.black,b,c.x,c.y,c.z);m.scale.set(1.35,.78,.5);const gl=mesh(new T.CircleGeometry(.044,18),M.chrome,b,c.x,c.y,c.z+.026);gl.scale.set(1.3,.75,1);}
+function mirrors(b,a,c){for(const s of[-1,1])mirror(b,V(s*a[0],a[1],a[2]),V(s*c[0],c[1],c[2]));}
+function inds(b,x,y,z){for(const s of[-1,1]){const m=mesh(new T.SphereGeometry(.026,10,8),M.amberLens,b,s*x,y,z);m.scale.set(1,.7,1.5);}}
+function plate(b,txt,y,z,tilt){const m=box(b,.2,.12,.012,plateMat(txt),0,y,z);m.rotation.x=tilt||0;rod(b,V(0,y+.05,z-.05),V(0,y+.1,z-.18),.012,.012,M.black,6);}
+function topStripe(b,x0,y0,x1,y1,cy,w,mat,xs){const g=side([[x0,y0],[x1,y1,(x0+x1)/2,cy],[x1,y1+.014],[x0,y0+.014,(x0+x1)/2,cy+.014]],w,.003);for(const x of xs){const m=mesh(g,mat,b);m.position.x=x;m.castShadow=false;}}
 
 /* wheel: returns a group to spin around x */
-function wheel(parent,z,R,tw,style,rimMat,accent){
+function wheel(parent,z,R,tw,style,rimMat,accent,pin){
  const g=new T.Group();g.position.set(0,R,z);parent.add(g);
  const tg=new T.TorusGeometry(R-tw*.5,tw*.5,12,40);tg.rotateY(Math.PI/2);tg.scale(tw>.15?1.35:1,1,1);mesh(tg,M.tyre,g);
  const rr=R-tw*.9;
@@ -68,7 +87,9 @@ function wheel(parent,z,R,tw,style,rimMat,accent){
  else{disc(g,rr,.035,rimMat||M.rim,0,0,0,32);disc(g,rr*.55,.05,M.black);
   const sp=style==='y5'?5:style==='y6'?6:10;for(let k=0;k<sp;k++){const a=k/sp*Math.PI*2;const s=box(g,.05,rr*.95,.035,rimMat||M.rim,0,Math.cos(a)*rr*.5,Math.sin(a)*rr*.5);s.rotation.x=-a;}
   disc(g,.07,.12,M.alu);}
- if(style!=='spoke'){disc(g,R*.52,.012,M.alu,.075,0,0,28);box(g,.05,.1,.09,accent===M.gold?M.gold:M.red,.085,R*.32,-R*.32);}
+ if(pin){const pg=new T.TorusGeometry(rr-.008,.006,4,48);pg.rotateY(Math.PI/2);for(const x of[-.02,.02]){const p=mesh(pg,pin,g,x,0,0);p.castShadow=false;}}
+ if(style!=='spoke'&&style!=='neon'){disc(g,R*.55,.008,M.rotor,.075,0,0,40);box(g,.05,.1,.09,accent===M.gold?M.gold:M.red,.085,R*.34,-R*.34);}
+ else if(style==='spoke'){disc(g,R*.42,.008,M.rotor,.07,0,0,32);box(g,.04,.08,.07,M.alu,.08,R*.3,-R*.3);}
  return g;}
 function fork(parent,axleZ,R,top,mat,spread){const s=spread||.1;for(const sx of[-s,s])rod(parent,V(sx,R,axleZ),V(sx,top[1],top[0]),.035,.04,mat);box(parent,s*2+.12,.05,.1,M.alu,0,top[1]+.01,top[0]);}
 function swingarm(parent,pivot,axleZ,R,mat){for(const sx of[-.11,.11])rod(parent,V(sx,pivot[1],pivot[0]),V(sx,R,axleZ),.03,.025,mat||M.alu);}
@@ -77,7 +98,8 @@ function bars(parent,pts,grips){pipe(parent,pts,.016,M.chrome);for(const x of[-1
 /* ---------- bikes ---------- */
 function buildBike(id,paintHex){
  const g=new T.Group();const bike=new T.Group();g.add(bike);
- const pm=std(paintHex,{roughness:.24,metalness:.25});
+ const pm=new T.MeshPhysicalMaterial({roughness:.3,metalness:.35,clearcoat:1,clearcoatRoughness:.07});pm.color=C(paintHex);
+ const am=std(accentOf(paintHex),{roughness:.3,metalness:.2});const pin=std(paintHex,{roughness:.3,metalness:.4});
  const ac=std(0x16161b,{roughness:.32,metalness:.35});
  const P={wheels:[],lights:[],tails:[]};
  const head=(x,y,z,w,h)=>{lamp(bike,w,h,M.head,x,y,z);P.lights.push(V(x,y,z-.02));};
@@ -95,11 +117,12 @@ function buildBike(id,paintHex){
   pipe(bike,[[.06,.62,-.30],[.12,.40,-.38],[.15,.26,-.12],[.18,.30,.30]],.03,M.chrome);rod(bike,V(.18,.30,.30),V(.2,.38,.74),.055,.05,M.chrome);
   const hl=new T.CylinderGeometry(.095,.08,.12,20);hl.rotateX(Math.PI/2);mesh(hl,M.chrome,bike,0,1.02,-.62);head(0,1.02,-.685,.13,.13);
   bars(bike,[[-.34,1.14,-.36],[-.2,1.12,-.44],[.2,1.12,-.44],[.34,1.14,-.36]],[.31,1.14,-.37]);
-  tail(0,.98,.86,.14,.06);box(bike,.18,.12,.02,M.plate,0,.86,.9);
-  Object.assign(P,{seat:V(0,.99,.2),grips:[V(-.33,1.13,-.36),V(.33,1.13,-.36)],pegs:[V(-.2,.40,.12),V(.2,.40,.12)],lean:.28,R});
+  tail(0,.98,.86,.14,.06);plate(bike,'HR 150',.86,.9,-.15);
+  chain(bike,.08,.42,rz,R);mirrors(bike,[.28,1.13,-.40],[.33,1.36,-.42]);inds(bike,.17,1.0,-.62);inds(bike,.14,.95,.88);
+  Object.assign(P,{seat:V(0,.99,.2),grips:[V(-.33,1.13,-.36),V(.33,1.13,-.36)],pegs:[V(-.2,.40,.12),V(.2,.40,.12)],lean:.28,R,rz});
  }
  else if(id==='volt'){
-  const R=.31,fz=-.72,rz=.70;P.wheels.push(wheel(bike,fz,R,.11,'y5'),wheel(bike,rz,R,.15,'y5'));
+  const R=.31,fz=-.72,rz=.70;P.wheels.push(wheel(bike,fz,R,.11,'y5',null,null,pin),wheel(bike,rz,R,.15,'y5',null,null,pin));
   fork(bike,fz,R,[-.50,.98],M.gold);swingarm(bike,[.10,.42],rz,R);
   mesh(side([[-.48,.74],[-.44,1.0,-.53,.96],[-.04,1.07,-.24,1.11],[.08,.95],[.36,.97],[.70,1.07,.55,1.0],[.72,1.02],[.40,.86,.55,.88],[.12,.82]],.42),pm,bike);
   mesh(side([[-.52,.62],[-.36,.62],[-.30,.86],[-.48,.93]],.5),pm,bike);
@@ -110,11 +133,12 @@ function buildBike(id,paintHex){
   bars(bike,[[-.36,1.10,-.43],[-.1,1.08,-.48],[.1,1.08,-.48],[.36,1.10,-.43]],[.33,1.10,-.43]);
   pipe(bike,[[.06,.30,-.28],[.12,.22,0],[.18,.30,.22]],.035,M.alu);rod(bike,V(.18,.30,.22),V(.22,.40,.44),.07,.06,M.carbon);
   tail(0,1.0,.73,.12,.05);
-  Object.assign(P,{seat:V(0,.98,.2),grips:[V(-.33,1.09,-.42),V(.33,1.09,-.42)],pegs:[V(-.2,.44,.26),V(.2,.44,.26)],lean:.55,R});
+  chain(bike,.08,.42,rz,R);mirrors(bike,[.30,1.10,-.44],[.36,1.31,-.46]);inds(bike,.17,.96,-.68);inds(bike,.12,.96,.74);plate(bike,'HR 250',.84,.80,-.35);topStripe(bike,-.44,.995,-.04,1.065,1.105,.07,am,[-.06,.06]);
+  Object.assign(P,{seat:V(0,.98,.2),grips:[V(-.33,1.09,-.42),V(.33,1.09,-.42)],pegs:[V(-.2,.44,.26),V(.2,.44,.26)],lean:.55,R,rz});
  }
  else if(id==='blaze'||id==='viper'){
   const v=id==='viper';const R=.31,fz=v?-.74:-.72,rz=v?.72:.70;
-  P.wheels.push(wheel(bike,fz,R,.12,v?'y5':'y6',v?M.gold:M.rim,v?M.gold:null),wheel(bike,rz,R,.17,v?'y5':'y6',v?M.gold:M.rim,v?M.gold:null));
+  P.wheels.push(wheel(bike,fz,R,.12,v?'y5':'y6',v?M.gold:M.darkRim,v?M.gold:null,v?null:pin),wheel(bike,rz,R,.17,v?'y5':'y6',v?M.gold:M.darkRim,v?M.gold:null,v?null:pin));
   fork(bike,fz,R,[-.52,.95],v?M.gold:M.alu);swingarm(bike,[.10,.42],rz,R);
   box(bike,.30,.34,.46,M.engine,0,.46,-.08);
   for(const sx of[-.17,.17])rod(bike,V(sx,.92,-.48),V(sx,.52,.10),.035,.035,M.alu);
@@ -127,9 +151,11 @@ function buildBike(id,paintHex){
   if(v){mesh(side([[-.52,.58],[-.30,.58],[-.26,.82],[-.48,.84]],.556,.004),M.white,bike);for(const sx of[-1,1]){const w=box(bike,.12,.015,.18,M.carbon,sx*.3,.84,-.74);w.rotation.z=sx*.2;}
    rod(bike,V(-.05,.88,.62),V(-.05,.92,.84),.045,.04,M.alu);rod(bike,V(.05,.88,.62),V(.05,.92,.84),.045,.04,M.alu);}
   else{pipe(bike,[[.08,.26,-.20],[.14,.26,.05],[.20,.42,.30],[.22,.56,.46]],.04,M.alu);rod(bike,V(.22,.55,.45),V(.25,.72,.78),.075,.065,M.carbon);}
-  for(const sx of[-1,1]){head(sx*.09,.885,-.96,.11,.045);rod(bike,V(sx*.09,.93,-.52),V(sx*.27,.95,-.40),.016,.016,M.alu);rod(bike,V(sx*.24,.95,-.42),V(sx*.32,.95,-.38),.022,.022,M.black,8);box(bike,.07,.04,.05,M.black,sx*.25,1.06,-.64);}
+  for(const sx of[-1,1]){head(sx*.09,.885,-.96,.11,.045);rod(bike,V(sx*.09,.93,-.52),V(sx*.27,.95,-.40),.016,.016,M.alu);rod(bike,V(sx*.24,.95,-.42),V(sx*.32,.95,-.38),.022,.022,M.black,8);mirror(bike,V(sx*.22,1.02,-.66),V(sx*.27,1.08,-.62));}
   tail(0,tl-.06,.885,.15,.04);
-  Object.assign(P,{seat:V(0,.97,.24),grips:[V(-.29,.95,-.39),V(.29,.95,-.39)],pegs:[V(-.2,.44,.30),V(.2,.44,.30)],lean:v?1.0:.95,R});
+  chain(bike,.08,.42,rz,R);inds(bike,.26,.86,-.80);inds(bike,.13,tl-.1,.86);plate(bike,v?'HR 1000':'HR 300',.86,.90,-.4);
+  {const sm=mesh(side([[-.90,.84],[-.30,.74],[-.20,.68],[-.20,.725],[-.30,.795],[-.90,.89]],.548,.003),am,bike);sm.castShadow=false;const st=mesh(side([[.44,.90],[.84,tl-.07],[.84,tl-.04],[.44,.935]],.386,.003),am,bike);st.castShadow=false;}
+  Object.assign(P,{seat:V(0,.97,.24),grips:[V(-.29,.95,-.39),V(.29,.95,-.39)],pegs:[V(-.2,.44,.30),V(.2,.44,.30)],lean:v?1.0:.95,R,rz});
  }
  else if(id==='fox'){
   const R=.36,Rr=.34,fz=-.82,rz=.76;P.wheels.push(wheel(bike,fz,R,.12,'spoke'),wheel(bike,rz,Rr,.15,'spoke'));
@@ -146,7 +172,9 @@ function buildBike(id,paintHex){
   for(const sx of[-1,1]){const hg=box(bike,.03,.08,.16,M.orange,sx*.43,1.25,-.52);hg.rotation.y=sx*.3;}
   pipe(bike,[[.08,.32,-.25],[.16,.40,.10],[.22,.62,.40]],.04,M.alu);rod(bike,V(.22,.62,.40),V(.25,.80,.70),.08,.07,M.alu);
   tail(0,1.06,.84,.12,.05);
-  Object.assign(P,{seat:V(0,1.06,.22),grips:[V(-.37,1.22,-.46),V(.37,1.22,-.46)],pegs:[V(-.2,.50,.22),V(.2,.50,.22)],lean:.28,R});
+  chain(bike,.08,.50,rz,.34);mirrors(bike,[.30,1.22,-.50],[.38,1.43,-.52]);inds(bike,.19,1.06,-.80);inds(bike,.13,1.02,.84);plate(bike,'HR 4X4',.90,.86,-.3);
+  {const sm=mesh(side([[-.50,.95],[.0,.985],[.0,1.005],[-.50,.97]],.452,.003),am,bike);sm.castShadow=false;}
+  Object.assign(P,{seat:V(0,1.06,.22),grips:[V(-.37,1.22,-.46),V(.37,1.22,-.46)],pegs:[V(-.2,.50,.22),V(.2,.50,.22)],lean:.28,R,rz});
  }
  else if(id==='ghost'){
   const R=.31,fz=-.80,rz=.78;P.wheels.push(wheel(bike,fz,R,.13,'y6'),wheel(bike,rz,R,.17,'y6'));
@@ -161,7 +189,8 @@ function buildBike(id,paintHex){
   for(const sx of[-1,1]){head(sx*.14,.92,-1.03,.14,.05);pipe(bike,[[sx*.10,.40,-.20],[sx*.18,.32,.10],[sx*.20,.36,.30]],.035,M.chrome);rod(bike,V(sx*.2,.36,.30),V(sx*.24,.44,.80),.065,.06,M.chrome);tail(sx*.38,.86,1.01,.03,.12);}
   bars(bike,[[-.32,1.10,-.42],[-.1,1.08,-.48],[.1,1.08,-.48],[.32,1.10,-.42]],[.30,1.10,-.43]);
   tail(0,1.08,1.0,.22,.04);
-  Object.assign(P,{seat:V(0,1.0,.2),grips:[V(-.3,1.09,-.42),V(.3,1.09,-.42)],pegs:[V(-.2,.44,.24),V(.2,.44,.24)],lean:.32,R});
+  inds(bike,.31,.88,-.95);plate(bike,'HR 900',.74,1.05,-.1);{const tm=mesh(side([[-1.0,.90],[-.45,.95],[-.45,.962],[-1.0,.912]],.668,.003),M.chrome,bike);tm.castShadow=false;}
+  Object.assign(P,{seat:V(0,1.0,.2),grips:[V(-.3,1.09,-.42),V(.3,1.09,-.42)],pegs:[V(-.2,.44,.24),V(.2,.44,.24)],lean:.32,R,rz});
  }
  else if(id==='thunder'){
   const R=.33,fz=-.96,rz=.80;P.wheels.push(wheel(bike,fz,R,.10,'spoke'),wheel(bike,rz,R,.19,'y6',M.chrome));
@@ -175,7 +204,9 @@ function buildBike(id,paintHex){
   for(const sx of[-1,1]){pipe(bike,[[sx*.10,1.04,-.62],[sx*.18,1.30,-.58],[sx*.36,1.32,-.44]],.018,M.chrome);rod(bike,V(sx*.30,1.32,-.46),V(sx*.42,1.32,-.42),.022,.022,M.black,8);}
   pipe(bike,[[.10,.70,-.32],[.20,.42,-.36],[.22,.34,-.10],[.24,.34,.95]],.045,M.chrome);pipe(bike,[[.10,.72,.12],[.20,.52,.10],[.24,.48,.30],[.26,.48,.95]],.045,M.chrome);
   tail(0,.66,1.085,.12,.05);
-  Object.assign(P,{seat:V(0,.80,.24),grips:[V(-.36,1.32,-.44),V(.36,1.32,-.44)],pegs:[V(-.26,.40,-.42),V(.26,.40,-.42)],lean:-.06,R});
+  chain(bike,.10,.40,rz,R);mirrors(bike,[.2,1.30,-.58],[.27,1.52,-.58]);inds(bike,.21,.92,-.70);inds(bike,.17,.66,1.06);plate(bike,'HR V2',.50,1.12,.2);
+  {for(const y of[.885,.905]){const tm=mesh(side([[-.52,y],[-.08,y+.02],[-.08,y+.026],[-.52,y+.006]],.386,.002),M.gold,bike);tm.castShadow=false;}}
+  Object.assign(P,{seat:V(0,.80,.24),grips:[V(-.36,1.32,-.44),V(.36,1.32,-.44)],pegs:[V(-.26,.40,-.42),V(.26,.40,-.42)],lean:-.06,R,rz});
  }
  else{ // neon
   const R=.32,fz=-.76,rz=.72;const neon=glow(paintHex);P.neon=neon;
@@ -190,7 +221,8 @@ function buildBike(id,paintHex){
   for(const sx of[-1,1]){rod(bike,V(sx*.09,.95,-.50),V(sx*.27,.96,-.40),.016,.016,M.carbon);rod(bike,V(sx*.24,.96,-.42),V(sx*.32,.96,-.38),.022,.022,M.black,8);}
   mesh(side([[-.62,1.05],[-.50,1.18,-.6,1.16],[-.44,1.16],[-.52,1.05]],.28,.01),M.tint,bike);
   tail(0,1.07,.915,.24,.025);
-  Object.assign(P,{seat:V(0,.99,.24),grips:[V(-.29,.96,-.39),V(.29,.96,-.39)],pegs:[V(-.2,.46,.30),V(.2,.46,.30)],lean:.92,R});
+  chain(bike,.08,.44,rz,R);plate(bike,'HR EV',.86,.92,-.35);
+  Object.assign(P,{seat:V(0,.99,.24),grips:[V(-.29,.96,-.39),V(.29,.96,-.39)],pegs:[V(-.2,.46,.30),V(.2,.46,.30)],lean:.92,R,rz});
  }
  bike.traverse(o=>{if(o.isMesh&&o.material===M.glass)o.castShadow=false;});
  P.group=g;P.paint=pm;return P;}

@@ -180,7 +180,7 @@ function create(renderer,scene){
   scene.fog.color.set(v('fog'));scene.fog.near=r?Math.min(a.fogN,18):a.fogN;scene.fog.far=r?a.fogF*.6:a.fogF;
   const el=a.el*Math.PI/180,az=a.az*Math.PI/180;sunDir.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).normalize();
   hemi.color=C(a.hs);hemi.groundColor=C(a.hg);hemi.intensity=a.hi*(r?.85:1);sun.color=C(a.sc);sun.intensity=a.si*(r?.35:1);
-  renderer.toneMappingExposure=a.exp;W.baseHemi=hemi.intensity;
+  renderer.toneMappingExposure=a.exp;W.exp=a.exp;W.baseHemi=hemi.intensity;
   starMat.opacity=r?0:a.stars;clouds.forEach(c=>{c.material.color=C(v('cloud'));c.material.opacity=r?.95:a.cloudO;c.scale.y=c.scale.x*(r?.7:.45);});
   const lampsL=r?Math.max(a.lamps,.4):a.lamps;W.lamps=lampsL;poolMat.opacity=lampsL*.55;lampGlow.opacity=lampsL;lampHead.color=C(lampsL>.1?0xfff1c8:0x9a96a0);
   (W.winMats||[]).forEach(m=>m.emissiveIntensity=r?Math.max(a.win,.3):a.win);

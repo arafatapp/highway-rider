@@ -55,13 +55,18 @@ service cloud.firestore {
         return o.get('coins', -1) != -1 && sameStats(n, o)
           && n.coins == o.coins && n.bikes == o.bikes && n.riders == o.riders && n.buy == o.buy;
       }
-      allow read: if request.auth != null;
+      // Anyone can read the leaderboard, even before signing in.
+      allow read: if true;
+      // New account (first Google sign-in): starts at 0, may bring up to 20000 coins
+      // and the bikes and riders that were bought on the phone as a guest.
       allow create: if request.auth != null && request.auth.uid == uid
         && shapeOk(request.resource.data) && ecoOk(request.resource.data)
         && request.resource.data.best == 0 && request.resource.data.rides == 0
         && request.resource.data.dist == 0 && request.resource.data.nears == 0 && request.resource.data.top == 0
-        && request.resource.data.coins == 200 && request.resource.data.bikes == ['scout']
-        && request.resource.data.riders == ['rafi'] && request.resource.data.buy == ''
+        && request.resource.data.coins <= 20000
+        && request.resource.data.bikes.hasAll(['scout']) && request.resource.data.bikes.hasOnly(prices().keys())
+        && request.resource.data.riders.hasAll(['rafi']) && request.resource.data.riders.hasOnly(prices().keys())
+        && request.resource.data.buy == ''
         && request.resource.data.created == request.time && request.resource.data.updated == request.time;
       allow update: if request.auth != null && request.auth.uid == uid
         && shapeOk(request.resource.data) && ecoOk(request.resource.data)
