@@ -1,0 +1,64 @@
+Highway Rider — অনলাইন সেটআপ (ধাপে ধাপে)
+==========================================
+
+এই ফোল্ডারে যা আছে:
+  index.html            — পুরো গেম (অ্যাকাউন্ট, প্লেয়ার আইডি, স্কোর, লিডারবোর্ড)
+  config.js             — এখানে আপনার Firebase-এর তথ্য বসাতে হবে
+  firestore.rules       — ডাটাবেসের নিরাপত্তা নিয়ম (Firebase-এ পেস্ট করবেন)
+  three.min.js          — 3D ইঞ্জিন
+  manifest.webmanifest, sw.js, icon-192.png, icon-512.png — ফোনে অ্যাপের মতো ইনস্টল হওয়ার জন্য
+  russo-one-400.woff2, barlow-500.woff2, barlow-700.woff2 — গেমের ফন্ট
+
+
+ধাপ ১ — নতুন Firebase প্রজেক্ট
+  console.firebase.google.com → Add project → নাম দিন: highway-rider → Create.
+  (টুর্নামেন্ট অ্যাপের প্রজেক্ট আলাদা থাকবে, তাই ওটার কোনো ক্ষতি হবে না।)
+
+ধাপ ২ — লগইন চালু করা
+  Build → Authentication → Get started → Email/Password → Enable → Save.
+
+ধাপ ৩ — ডাটাবেস বানানো
+  Build → Firestore Database → Create database →
+  Location: asia-south1 (Mumbai) → Start in production mode → Create.
+
+ধাপ ৪ — নিরাপত্তা নিয়ম বসানো
+  Firestore Database → Rules ট্যাব → ওখানে যা লেখা আছে সব মুছে
+  firestore.rules ফাইলের পুরো লেখা পেস্ট করুন → Publish.
+  এই নিয়মে: শুধু লগইন করা খেলোয়াড় লিডারবোর্ড দেখতে পারে, প্রত্যেকে শুধু
+  নিজের স্কোর বদলাতে পারে, আর স্কোর শুধু বাড়তে পারে, কমানো যায় না।
+
+ধাপ ৫ — config.js পূরণ করা
+  Project settings (গিয়ার চিহ্ন) → Your apps → Web (</> চিহ্ন) →
+  App nickname: Highway Rider → Register app।
+  যে firebaseConfig কোড দেখাবে, তার apiKey, authDomain, projectId,
+  storageBucket, messagingSenderId, appId — এই ৬টা মান config.js-এ
+  "PASTE..." লেখার জায়গায় বসিয়ে দিন (উদ্ধৃতি চিহ্ন " " রেখে)।
+  চাইলে firebaseConfig কোডটা Claude-কে পাঠিয়ে দিন, পূরণ করা config.js বানিয়ে দেবে।
+
+ধাপ ৬ — GitHub-এ আপলোড
+  github.com → New repository → নাম: highway-rider → Public → Create.
+  Add file → Upload files → এই ফোল্ডারের সব ফাইল একসাথে বেছে নিন → Commit changes.
+
+ধাপ ৭ — লিংক চালু করা
+  রিপোজিটরির Settings → Pages → Branch: main, ফোল্ডার: / (root) → Save.
+  ২-৫ মিনিট পর গেমের লিংক হবে:
+  https://arafatapp.github.io/highway-rider/
+
+
+খেলোয়াড়রা কী পাবে
+  • Create account: নাম, ইমেইল, পাসওয়ার্ড দিয়ে অ্যাকাউন্ট, সাথে সাথে নিজের Player ID।
+  • প্রতিটা রাইডের পর স্কোর সেভ হয়, সাথে World rank দেখায়।
+  • Leaderboard: সেরা ৫০ জন খেলোয়াড়, নিজের নাম আলাদা রঙে।
+  • Profile: Best score, World rank, Rides, Distance, Top speed, Close calls; নাম বদলানো ও Sign out।
+  • ফোনে Chrome-এ খুললে মেনুতে "Install" বাটন আসে → অ্যাপের মতো ইনস্টল হয়, পাশে কাত করে চলে।
+  • ইন্টারনেট না থাকলে "Play offline" দিয়ে খেলা যায় (তখন স্কোর লিডারবোর্ডে যায় না)।
+
+
+পরে গেম আপডেট করলে
+  GitHub-এ নতুন index.html আপলোড করলেই সবাই নতুন ভার্সন পাবে।
+  three.min.js, ফন্ট বা আইকন বদলালে sw.js-এ  V = 'hr-v1'  বদলে 'hr-v2' করুন।
+
+মনে রাখবেন
+  এটা ব্রাউজারের গেম, তাই খুব দক্ষ কেউ চাইলে নকল স্কোর পাঠানোর চেষ্টা করতে পারে।
+  নিয়মে একবারে খুব বড় স্কোর আটকানো আছে, তবু কোনো স্কোর সন্দেহজনক মনে হলে
+  Firebase → Firestore → hr_players থেকে ওই খেলোয়াড়ের best মান ঠিক করে দিতে পারবেন।
