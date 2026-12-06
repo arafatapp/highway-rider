@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "hr_mm": {
+      "wait": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "hr_rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid || data.child('created').val() < now - 3600000)",
+        "g": {
+          ".write": "auth != null && (!data.exists() || data.val() === auth.uid)"
+        },
+        "winner": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+        },
+        "p": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid"
+          }
+        }
+      }
+    }
+  }
+}

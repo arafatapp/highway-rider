@@ -23,26 +23,28 @@ T.Material.prototype.customProgramCacheKey=function(){return this.userData&&this
 const noBend=o=>o.traverse(m=>{if(m.material)[].concat(m.material).forEach(x=>{if(!x.userData.noBend){x.userData.noBend=true;x.needsUpdate=true;}});});
 
 /* track: straights, curves, sharp S-curves, and now and then a mountain road with climbs and drops */
+/* same seed = same road for both racers in a versus race */
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 function makeTrack(){
- const st=4,TK={};let kx,HX,X,Y,sec,pos,nextMt,bumps;
+ const st=4,TK={};let R=Math.random;const rr=(a,b)=>a+R()*(b-a);let kx,HX,X,Y,sec,pos,nextMt,bumps;
  const clampH=()=>HX.length?HX[HX.length-1]:0;
  function push(k,sc){const h=(HX.length?HX[HX.length-1]:0)+k*st,x=(X.length?X[X.length-1]:0)+h*st;kx.push(k);HX.push(h);X.push(x);sec.push(sc);
   const s=(kx.length-1)*st;let y=0;for(const b of bumps)if(s>b.s0&&s<b.s0+b.L)y+=b.A*.5*(1-Math.cos(2*Math.PI*(s-b.s0)/b.L));Y.push(y);}
- function curve(R,dir,sc,maxTurn){const k=dir/R,ramp=Math.round(rnd(60,100)/st);let turn=Math.min(maxTurn||.5,rnd(.25,.55));
+ function curve(R,dir,sc,maxTurn){const k=dir/R,ramp=Math.round(rr(60,100)/st);let turn=Math.min(maxTurn||.5,rr(.25,.55));
   const hold=Math.max(0,Math.round((turn*R-ramp*st)/st));
   for(let i=0;i<ramp;i++)push(k*(i+.5)/ramp,sc);for(let i=0;i<hold;i++)push(k,sc);for(let i=0;i<ramp;i++)push(k*(1-(i+.5)/ramp),sc);}
  function straight(len,sc){for(let i=0;i<Math.round(len/st);i++)push(0,sc);}
- const pickDir=()=>{const h=clampH();return Math.abs(h)>.22?-Math.sign(h):(Math.random()<.5?-1:1);};
+ const pickDir=()=>{const h=clampH();return Math.abs(h)>.22?-Math.sign(h):(R()<.5?-1:1);};
  function plan(){const p=kx.length*st;
   if(p>=nextMt){/* mountain road: tight bends, climbs and drops for about 1.4 km */
-   const end=p+rnd(1200,1600);let s0=p+60,up=true;while(s0<end-200){const L=rnd(220,360);bumps.push({s0,L,A:up?rnd(12,24):-rnd(7,14)});s0+=L+rnd(0,60);up=!up;}
-   while(kx.length*st<end){if(Math.random()<.25)straight(rnd(40,110),2);else curve(rnd(140,260),pickDir(),2,.55);}
-   straight(rnd(120,220),0);nextMt=kx.length*st+rnd(3200,4600);return;}
-  const r=Math.random();
-  if(r<.28)straight(rnd(140,380),0);
-  else if(r<.55){const d=pickDir(),R=rnd(150,230);curve(R,d,1,.42);straight(rnd(10,50),1);curve(R*rnd(.9,1.15),-d,1,.42);}
-  else curve(rnd(230,480),pickDir(),0,.5);}
- TK.reset=()=>{kx=[];HX=[];X=[];Y=[];sec=[];bumps=[];nextMt=rnd(1800,2600);straight(260,0);};
+   const end=p+rr(1200,1600);let s0=p+60,up=true;while(s0<end-200){const L=rr(220,360);bumps.push({s0,L,A:up?rr(12,24):-rr(7,14)});s0+=L+rr(0,60);up=!up;}
+   while(kx.length*st<end){if(R()<.25)straight(rr(40,110),2);else curve(rr(140,260),pickDir(),2,.55);}
+   straight(rr(120,220),0);nextMt=kx.length*st+rr(3200,4600);return;}
+  const r=R();
+  if(r<.28)straight(rr(140,380),0);
+  else if(r<.55){const d=pickDir(),R=rr(150,230);curve(R,d,1,.42);straight(rr(10,50),1);curve(R*rr(.9,1.15),-d,1,.42);}
+  else curve(rr(230,480),pickDir(),0,.5);}
+ TK.reset=seed=>{R=seed?seeded(seed):Math.random;kx=[];HX=[];X=[];Y=[];sec=[];bumps=[];nextMt=rr(1800,2600);straight(260,0);};
  TK.ensure=s=>{while(kx.length*st<s+700)plan();};
  const at=(arr,s)=>{if(s<=0)return arr[0]||0;const f=s/st,i=Math.floor(f),t=f-i;if(i+1>=arr.length)return arr[arr.length-1];return arr[i]+(arr[i+1]-arr[i])*t;};
  TK.X=s=>at(X,s);TK.Y=s=>at(Y,s);TK.HX=s=>at(HX,s);TK.K=s=>at(kx,s);TK.sec=s=>sec[Math.max(0,Math.min(sec.length-1,Math.floor(s/st)))]||0;
@@ -243,7 +245,7 @@ function create(renderer,scene){
  W.setMap=id=>{if(!MAPS[id])id='city';buildMap(id);noBend(skyG);};
  /* the track under the bike */
  const TK=makeTrack();W.s=0;W.kx=0;W.section=0;let ridgeLift=1;
- W.resetTrack=()=>{TK.reset();W.s=0;W.kx=0;W.section=0;};
+ W.resetTrack=seed=>{TK.reset(seed);W.s=0;W.kx=0;W.section=0;};
  W.rel=dd=>{const s=W.s;return{x:TK.X(s+dd)-TK.X(s)-TK.HX(s)*dd,y:TK.Y(s+dd)-TK.Y(s)-TK.HY(s)*dd};};
  W.bendOn=on=>{BEND.uBendOn.value=on?1:0;};
  function trackFrame(dt,d){W.s+=d;TK.ensure(W.s);const s=W.s,x0=TK.X(s),y0=TK.Y(s),hx=TK.HX(s),hy=TK.HY(s),bx=BEND.uBX.value,by=BEND.uBY.value;

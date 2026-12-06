@@ -51,6 +51,7 @@ hrLayout();addEventListener('resize',hrLayout);addEventListener('orientationchan
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="bk" viewBox="0 0 120 70"><path d="M25 50 L48 40 M95 50 L84 24" stroke="#9a94a8" stroke-width="4" stroke-linecap="round"/><circle cx="25" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="95" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="7"/><path d="M18 37 L42 31 L58 33 L74 25 L90 18 L103 24 L101 32 L85 36 L72 46 L46 46 Z" fill="currentColor"/></symbol>
 <symbol id="icHelm" viewBox="0 0 24 24"><path d="M3 14a9 9 0 0 1 18-2v4H9l-2 3H4a1 1 0 0 1-1-1z" fill="currentColor"/><path d="M12 11h8" stroke="#241230" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="icVs" viewBox="0 0 24 24"><path d="M5 3v18M5 4h11l-2.5 3.5L16 11H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 4h3v3.5H8zM11 7.5h2.6L14 11h-3zM5 7.5h3V11H5z" fill="currentColor"/></symbol>
 <symbol id="icMap" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></symbol>
 <symbol id="icCoin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f5c542"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#a87700" stroke-width="2"/><circle cx="9" cy="8" r="2" fill="#fff3c4"/></symbol>
 <symbol id="icTrophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -128,6 +129,10 @@ body.touch .pad{display:flex}
       <button class="ib" id="bMute" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="icWave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path id="icMute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <button class="ib" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
     </div>
+  </div>
+  <div class="rbar" id="raceBar" hidden>
+    <div class="rpos" id="rPos">1st</div>
+    <div class="rmid"><div class="rtrack"><i class="ropp" id="rOpp"></i><i class="rme" id="rMe"></i></div><div class="rinfo"><span id="rLeft">6.0 km to go</span><span id="rGap"></span></div></div>
   </div>
   <div id="pop"></div>
   <div id="cd"></div>
@@ -224,6 +229,28 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
 @container (max-height:460px){.ltop .chip{min-height:44px}.ib2{width:42px;height:42px}.coins{min-height:42px}.lnav{top:64px;gap:6px}.lnav button{min-height:50px;width:76px}
  .lbot{padding:8px 12px;gap:12px}.sb{line-height:1.3;grid-template-columns:70px minmax(0,1fr) 58px}.swb{width:24px;height:24px}.sw{gap:5px}.lbot.rider .swb{width:22px;height:22px}.lbot.rider .sw{gap:4px}
  .btn.play{min-height:54px;min-width:170px;font-size:25px}.lact{min-width:170px}.lact .btn.gold{min-height:42px}.sname{font-size:24px}.btn{min-height:44px;font-size:17px}.mth{height:38px}.lmaps{padding:8px 12px}.arr{top:36%;width:50px;height:50px}.arr.zm{top:calc(36% + 58px)}.arr.l{left:102px}}
+/* versus */
+.lnav .vstab{border-color:rgba(47,214,255,.45);color:#c8f6ff}.lnav .vstab.on{border-color:var(--nitro);background:rgba(47,214,255,.22);color:#fff}
+.lvs{position:absolute;left:108px;right:14px;bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border-radius:22px;background:linear-gradient(180deg,rgba(18,40,58,.6),rgba(14,22,36,.92));border:2px solid rgba(47,214,255,.35)}
+.vsinfo h3{font-size:clamp(20px,3cqw,26px);color:#c8f6ff}.vsdesc{margin:4px 0 0;color:var(--soft);font-size:14px;line-height:1.4;max-width:52ch}
+.vsacts{display:grid;gap:8px;justify-items:stretch;min-width:220px}.vsrow{display:flex;gap:8px}.vsrow .btn{flex:1;padding:0 10px}
+.btn.vsq{background:linear-gradient(180deg,#5fe3ff,#14a9d8);box-shadow:0 6px 0 #0c6f8f,0 12px 28px rgba(20,169,216,.35);font-size:24px;min-width:0}
+.vsw{max-width:640px}.vscode{display:grid;justify-items:center;gap:6px}.vscode>span:first-child{color:var(--soft);font-weight:700}
+.vscode b{font:400 clamp(40px,9cqw,60px)/1 'Russo One',sans-serif;letter-spacing:.12em;color:var(--nitro)}
+.vsplayers{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.vsp{display:grid;justify-items:center;gap:4px;padding:12px;border-radius:16px;background:var(--card)}.vsp .av{width:52px;height:52px;font-size:24px}
+.vsp b{font-size:17px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vsp small{color:var(--soft);font-size:13px}
+.vsx{font:400 30px 'Russo One',sans-serif;color:var(--sun);text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.rbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(46%,420px);display:flex;gap:10px;align-items:center;padding:6px 12px 6px 8px;border-radius:16px;background:var(--glass)}
+.rpos{font:400 26px/1 'Russo One',sans-serif;min-width:58px;text-align:center;color:var(--gold)}.rpos.p2{color:var(--soft)}
+.rmid{flex:1;display:grid;gap:4px}
+.rtrack{position:relative;height:8px;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(255,246,236,.25) 0 8px,rgba(255,246,236,.12) 8px 16px)}
+.rtrack::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:18px;border-radius:2px;background:repeating-linear-gradient(180deg,#fff 0 4px,#111 4px 8px)}
+.rtrack i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;left:0}
+.rme{background:var(--sun);z-index:1}.ropp{background:var(--nitro)}
+.rinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;white-space:nowrap}
+@container (max-width:700px){.lvs{grid-template-columns:minmax(0,1fr)}.rbar{width:min(52%,420px)}}
+@container (max-height:460px){.lvs{padding:10px 12px;gap:12px}.vsdesc{font-size:13px}.vsacts{min-width:200px}.btn.vsq{min-height:52px;font-size:21px}.vsw{gap:10px}.vsp{padding:8px}.vsp .av{width:44px;height:44px}}
 /* settings */
 .setov{background:rgba(10,6,14,.82);padding:14px;text-align:left}
 .sbox{margin:auto;width:min(940px,100%);height:min(100%,620px);display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:22px;background:linear-gradient(180deg,#2b1736,#170d1e);border:2px solid rgba(255,246,236,.12);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -296,6 +323,7 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
     <button data-tab="bikes" class="on" role="tab"><svg viewBox="0 0 120 70" aria-hidden="true"><use href="#bk"/></svg>Bikes</button>
     <button data-tab="riders" role="tab"><svg aria-hidden="true"><use href="#icHelm"/></svg>Riders</button>
     <button data-tab="maps" role="tab"><svg aria-hidden="true"><use href="#icMap"/></svg>Maps</button>
+    <button data-tab="versus" role="tab" class="vstab"><svg aria-hidden="true"><use href="#icVs"/></svg>Versus</button>
   </nav>
   <button class="arr l" id="bPrev" aria-label="Previous"><svg><use href="#icL"/></svg></button>
   <button class="arr r" id="bNext" aria-label="Next"><svg><use href="#icR"/></svg></button>
@@ -320,7 +348,57 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
     </div>
     <button class="btn play" id="bStart2">PLAY<svg aria-hidden="true"><use href="#icR"/></svg></button>
   </div>
+  <div class="lvs" id="lvs" hidden>
+    <div class="vsinfo">
+      <h3>1 vs 1 race</h3>
+      <p class="vsdesc" id="vsDesc">Race another rider to the finish line, 6 km. Same road and traffic for both. Hitting a car never ends the race, it only slows you down. Winner gets 250 bonus coins.</p>
+      <p class="msg" id="vsMsg" role="status"></p>
+    </div>
+    <div class="vsacts" id="vsActs">
+      <button class="btn play vsq" id="bQuick">QUICK RACE<svg aria-hidden="true"><use href="#icR"/></svg></button>
+      <div class="vsrow"><button class="btn alt sm" id="bCreate">Create room</button><button class="btn alt sm" id="bJoinShow">Join with code</button></div>
+    </div>
+    <div class="vsacts" id="vsGuest" hidden>
+      <button class="gbtn" id="bVsSign"><svg aria-hidden="true"><use href="#icG"/></svg>Sign in to race</button>
+    </div>
+  </div>
 </div>
+
+<div class="ov solid" id="vsOv" hidden><div class="in vsw">
+  <h2 id="vsTitle">Finding a rider…</h2>
+  <div class="vscode" id="vsCodeBox" hidden><span>Room code</span><b id="vsCode">00000</b><span class="row"><button class="mini" id="bCopyCode">Copy</button><button class="mini" id="bShareCode">Share</button></span></div>
+  <div class="vsplayers">
+    <div class="vsp"><span class="av" id="vsAv1">A</span><b id="vsN1">You</b><small id="vsB1"></small></div>
+    <div class="vsx">VS</div>
+    <div class="vsp"><span class="av" id="vsAv2">?</span><b id="vsN2">Waiting…</b><small id="vsB2"></small></div>
+  </div>
+  <p class="msg" id="vsWaitMsg" role="status"></p>
+  <div class="row"><button class="btn alt" id="bVsCancel">Cancel</button></div>
+</div></div>
+
+<div class="ov form solid" id="joinOv" hidden>
+  <form class="fcard" id="joinForm" novalidate>
+    <h2>Join a race</h2>
+    <label class="fld"><span>Room code from your friend</span><input id="iCode" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 numbers"></label>
+    <button class="btn" id="bJoin" type="submit">Join race</button>
+    <button type="button" class="lnk" id="bJoinCancel">Cancel</button>
+    <p class="msg" id="joinMsg" role="status"></p>
+  </form>
+</div>
+
+<div class="ov" id="vsResOv" hidden><div class="in">
+  <h2 id="vrTitle">You win!</h2>
+  <div class="big" id="vrTime">0:00.0</div>
+  <p class="rankl" id="vrSub"></p>
+  <dl class="stats ostats">
+    <div><dt>Your time</dt><dd id="vrMe">—</dd></div>
+    <div><dt id="vrOppL">Rival time</dt><dd id="vrOpp">—</dd></div>
+    <div><dt>Coins earned</dt><dd class="gold" id="vrCoins">+0</dd></div>
+    <div><dt>Top speed</dt><dd id="vrTop">0 km/h</dd></div>
+    <div><dt>Cars hit</dt><dd id="vrHits">0</dd></div>
+  </dl>
+  <div class="row"><button class="btn" id="bVsAgain">Race again</button><button class="btn alt" id="bVsLobby">Lobby</button></div>
+</div></div>
 
 <div class="ov setov" id="setOv" hidden>
   <div class="sbox">
@@ -393,6 +471,7 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
 
 <div class="ov" id="pauseOv" hidden><div class="in">
   <h2>Paused</h2>
+  <p class="msg" id="pauseNote" hidden>The race does not stop while you are paused.</p>
   <div class="row"><button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSet2"><svg aria-hidden="true"><use href="#icGear"/></svg>Settings</button><button class="btn alt" id="bQuit">Lobby</button></div>
 </div></div>
 
