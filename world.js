@@ -9,10 +9,10 @@ const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.leng
    13 samples, 40 m apart (from 40 m behind to 440 m ahead), smoothed in the shader. */
 const BEND={uBX:{value:new Float32Array(13)},uBY:{value:new Float32Array(13)},uBendOn:{value:1}};
 const BEND_GLSL='uniform float uBX[13];uniform float uBY[13];uniform float uBendOn;\n'+
- 'vec2 hrBend(float z){if(uBendOn<0.5)return vec2(0.0);float f=clamp(1.0-z/40.0,0.0,11.999);float fi=floor(f);float t=f-fi;'+
- 'int i=int(fi);int i0=int(max(fi-1.0,0.0));int i2=int(min(fi+1.0,12.0));int i3=int(min(fi+2.0,12.0));'+
- 'vec4 X=vec4(uBX[i0],uBX[i],uBX[i2],uBX[i3]);vec4 Y=vec4(uBY[i0],uBY[i],uBY[i2],uBY[i3]);float t2=t*t;float t3=t2*t;'+
- 'vec4 w=vec4(-0.5*t3+t2-0.5*t,1.5*t3-2.5*t2+1.0,-1.5*t3+2.0*t2+0.5*t,0.5*t3-0.5*t2);return vec2(dot(X,w),dot(Y,w));}\n';
+ /* Catmull-Rom weights in a fixed loop: no dynamic array indexing, so it compiles on every phone GPU */
+ 'float hrW(float x){x=abs(x);return x<1.0?(1.5*x-2.5)*x*x+1.0:(x<2.0?((-0.5*x+2.5)*x-4.0)*x+2.0:0.0);}\n'+
+ 'vec2 hrBend(float z){if(uBendOn<0.5)return vec2(0.0);float f=clamp(1.0-z/40.0,0.0,11.999);vec2 o=vec2(0.0);'+
+ 'for(int k=0;k<13;k++){float w=hrW(f-float(k));if(k==0)w+=hrW(f+1.0);if(k==12)w+=hrW(f-13.0);o+=w*vec2(uBX[k],uBY[k]);}return o;}\n';
 const PV='#include <project_vertex>',WV='#include <worldpos_vertex>',SV='vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );';
 const PV2='vec4 mvPosition = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nmvPosition = instanceMatrix * mvPosition;\n#endif\nvec4 hrW = modelMatrix * mvPosition;vec2 hrB = hrBend(hrW.z);hrW.x += hrB.x;hrW.y += hrB.y;\nmvPosition = viewMatrix * hrW;\ngl_Position = projectionMatrix * mvPosition;\n';
 const WV2='#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )\nvec4 worldPosition = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nworldPosition = instanceMatrix * worldPosition;\n#endif\nworldPosition = modelMatrix * worldPosition;\nvec2 hrB2 = hrBend(worldPosition.z);worldPosition.x += hrB2.x;worldPosition.y += hrB2.y;\n#endif\n';
