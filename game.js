@@ -106,9 +106,10 @@ const hud=$('hud'),pop=$('pop'),cd=$('cd');
 const hScore=$('hScore'),hDist=$('hDist'),hBest=$('hBest'),hCoin=$('hCoin'),hSpd=$('hSpd'),arc=$('arc'),nFill=$('nFill'),hNit=$('hNit');
 
 /* ---------- controls: steering style, tilt, camera ---------- */
-const CTL=Object.assign({full:'on',steer:'buttons',tiltSens:'medium',steerSpd:'normal',gas:'button',hand:'right',size:'medium',cam:'chase',vib:'on',center:0},J('hr_ctl',{}));
+const CTL=Object.assign({full:'off',steer:'buttons',tiltSens:'medium',steerSpd:'normal',gas:'button',hand:'right',size:'medium',cam:'chase',vib:'on',center:0},J('hr_ctl',{}));
 const saveCTL=()=>S.set('hr_ctl',JSON.stringify(CTL));
-if(CTL.v!==4){CTL.v=4;CTL.gas='button';saveCTL();}/* v4: Speed button on the right for everyone; Automatic stays in Settings */
+if(CTL.v!==4){CTL.v=4;CTL.gas='button';saveCTL();}
+if(CTL.fullv!==1){CTL.fullv=1;CTL.full='off';saveCTL();}/* v5.3: full screen is off unless the player turns it on *//* v4: Speed button on the right for everyone; Automatic stays in Settings */
 const CAMS=['chase','close','far','helmet','top'],CAMN={chase:'Chase',close:'Close',far:'Far',helmet:'Helmet',top:'Top'};
 const CAMP={chase:[5.4,2.2,1.0,64],close:[3.8,1.55,1.05,70],far:[8.4,3.5,.5,58]};
 const TILT={on:false,ok:false,denied:false,fell:false,raw:0,val:0,t0:0};
@@ -192,7 +193,7 @@ function goLandscape(){const de=document.documentElement;if(CTL.full==='off'||WE
 function placeTick(){const f=Math.min(1,(SAFE_KMH/3.6)/(BK(EQ.bike).top*1.3)),ph=Math.PI*(1-f),c=Math.cos(ph),sn=Math.sin(ph),tk=$('g100');
  tk.setAttribute('x1',(100+66*c).toFixed(1));tk.setAttribute('y1',(104-66*sn).toFixed(1));tk.setAttribute('x2',(100+90*c).toFixed(1));tk.setAttribute('y2',(104-90*sn).toFixed(1));}
 function startRide(){placeTick();const race=VS.on&&VS.phase==='race';if(!race&&(EQ.time==='auto'||EQ.rain==='auto'))rollAtmos();if(CTL.steer==='tilt')tiltStart();goLandscape();initAudio();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});fixEquip();equipped();placeBike('world');
- show(null);applyCTL();hud.hidden=false;hBest.textContent='Best '+fmt(myBest());reset();state='count';countT=race?Math.max(.5,(VS.start-sNow())/1000):3;lastN=0;hudT=1;$('raceBar').hidden=!race;
+ show(null);applyCTL();hud.hidden=false;DIAG.next=performance.now()+1800;hBest.textContent='Best '+fmt(myBest());reset();state='count';countT=race?Math.max(.5,(VS.start-sNow())/1000):3;lastN=0;hudT=1;$('raceBar').hidden=!race;
  const touch=document.body.classList.contains('touch')||coarse;
  const hint=touch?[{tilt:'Tilt the phone to steer',sides:'Hold left or right side to steer',drag:'Slide your finger to steer'}[steerMode()],CTL.gas==='button'?'Hold Speed to go':''].filter(Boolean).join(' · ')
   :(CTL.gas==='button'?'Hold ↑ to go · ↓ brake · ← → steer':'↓ brake · ← → steer · Space nitro');
@@ -284,7 +285,7 @@ const Q_HELP={low:'Fastest. No shadows, for older phones.',medium:'Good looks, s
 function openSettings(tab,back){SET.back=back||'lobby';SET.tab=tab||SET.tab;show('setOv');renderSettings();if(CTL.steer==='tilt')tiltStart().then(renderSettings);}
 function closeSettings(){applyCTL();if(SET.back==='pause')show('pauseOv');else openLobby(LB.tab,true);}
 function segSync(){document.querySelectorAll('.seg').forEach(sg=>{let val;
-  if(sg.dataset.c)val=String(CTL[sg.dataset.c]);else if(sg.dataset.e)val=String(EQ[sg.dataset.e]);else if(sg.dataset.x==='sound')val=muted?'off':'on';else return;
+  if(sg.dataset.c)val=String(CTL[sg.dataset.c]);else if(sg.dataset.e)val=String(EQ[sg.dataset.e]);else if(sg.dataset.x==='sound')val=muted?'off':'on';else if(sg.dataset.x==='safe')val=W.safe?'on':'off';else return;
   sg.querySelectorAll('button').forEach(bt=>{const on=bt.dataset.v===val;bt.classList.toggle('on',on);bt.setAttribute('aria-pressed',on);});});}
 function renderSettings(){document.querySelectorAll('.stabs button').forEach(b=>{const on=b.dataset.st===SET.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
  document.querySelectorAll('.spane').forEach(p=>p.hidden=p.dataset.sp!==SET.tab);segSync();
@@ -299,7 +300,9 @@ document.querySelectorAll('.seg button').forEach(bt=>bt.addEventListener('click'
  else if(sg.dataset.e){const k=sg.dataset.e;if(k==='rain')EQ.rain=v==='auto'?'auto':v==='true';else EQ[k]=v;saveEQ();
   if(k==='q'){W.setQuality(v);resize();built='';if(state==='lobby'&&LB.tab!=='maps')renderLobby();else equipped();cars.forEach(c=>c.blob.visible=!W.shadows);}else rollAtmos();}
  else if(sg.dataset.x==='sound')setMute(v==='off');
+ else if(sg.dataset.x==='safe')setSafe(v==='on');
  if(!$('setOv').hidden)renderSettings();else segSync();}));
+$('bDiag').addEventListener('click',()=>showDiag('Device info'));
 $('bCenter').addEventListener('click',e=>{CTL.center=TILT.val;saveCTL();const b=e.currentTarget;b.textContent='Center set ✓';setTimeout(()=>b.textContent='Set center',1400);});
 
 /* ---------- online: Firebase with Google sign-in ---------- */
@@ -562,6 +565,52 @@ function renderVsPanel(){const on=signedIn();$('vsActs').hidden=!on;$('vsGuest')
  $('vsDesc').textContent='Race another rider to the finish line, '+(raceLen()/1000).toFixed(raceLen()%1000?1:0)+' km. Same road and traffic for both. Hitting a car never ends the race, it only slows you down. Winner gets '+WIN_BONUS+' bonus coins.';
  if(!on&&!m.textContent){m.textContent='Sign in with Google to race other riders.';}
  if(NET.mode==='off'){m.textContent=NET.why==='setup'?'Online play is not set up yet.':'No internet right now.';m.classList.add('err');}}
+
+/* ---------- problem report: errors and blank screens are shown instead of hidden ---------- */
+const VERSION='5.3';
+const DIAG={errs:[],next:0,whites:0,el:null,progT:0,tried:[],sent:0,okSent:false};
+function gpuInfo(){try{const gl=renderer.getContext();const ext=gl.getExtension('WEBGL_debug_renderer_info');
+ return{gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),gl:renderer.capabilities.isWebGL2?'WebGL2':'WebGL1',vu:gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE)};}catch(e){return{gpu:'?',gl:'?',vu:'?',tex:'?'};}}
+function diagText(){const g=gpuInfo(),c=renderer.domElement;
+ return['Highway Rider '+VERSION,'Device: '+UA.replace(/^Mozilla\/5\.0 /,'').slice(0,160),'Graphics: '+g.gl+' · '+g.gpu+' · uniforms '+g.vu+' · tex '+g.tex,
+  'Screen: '+c.width+'x'+c.height+' · ratio '+(window.devicePixelRatio||1)+' · quality '+EQ.q+' · safe '+(W.lite?'2':W.safe?'1':'off')+' · precision '+renderer.capabilities.precision+(WEBVIEW?' · in-app browser':''),
+  'State: '+state+' · tab '+LB.tab+' · online '+NET.mode+' · full screen '+(document.fullscreenElement?'yes':'no')+' ('+CTL.full+')'+(DIAG.tried.length?' · tried: '+DIAG.tried.join(', '):''),
+  'Errors: '+(DIAG.errs.length?'\n- '+DIAG.errs.slice(-6).join('\n- '):'none')].join('\n');}
+function showDiag(title){let d=DIAG.el;if(!d){d=document.createElement('div');d.id='diag';d.setAttribute('role','alert');$('game').appendChild(d);DIAG.el=d;}
+ d.innerHTML='<b></b><p style="margin:4px 0">Take a screenshot of this box and send it to the game owner.</p><pre></pre><div class="row"><button class="mini" data-a="copy">Copy</button><button class="mini" data-a="safe">Safe graphics</button><button class="mini" data-a="close">Close</button></div>';
+ d.querySelector('b').textContent=title;d.querySelector('pre').textContent=diagText();
+ d.querySelector('[data-a=copy]').onclick=()=>{try{navigator.clipboard.writeText(diagText());}catch(_){}};
+ d.querySelector('[data-a=safe]').onclick=()=>{setSafe(2);d.remove();DIAG.el=null;};
+ d.querySelector('[data-a=close]').onclick=()=>{d.remove();DIAG.el=null;};}
+function diagErr(m,quiet){m=String(m||'').slice(0,300);if(!m||DIAG.errs.includes(m))return;DIAG.errs.push(m);
+ if(quiet||/firebase|auth\/|network|Failed to fetch|popup|permission|Load failed|import/i.test(m))return;showDiag('Something went wrong');report('error','');}
+(window.__hrErr||[]).forEach(diagErr);window.__hrErr={push:diagErr};
+addEventListener('unhandledrejection',e=>{const r=e.reason;diagErr('Promise: '+(r&&(r.message||r.code)||r));});
+const _ce=console.error;console.error=function(){try{const m=Array.prototype.map.call(arguments,x=>String(x)).join(' ');if(/THREE|WebGL|shader|GL_INVALID/i.test(m))diagErr(m);}catch(_){}return _ce.apply(console,arguments);};
+function setSafe(lv){lv=lv===true?1:Number(lv)||0;EQ.safe=lv;saveEQ();if(lv&&EQ.q!=='low'){EQ.q='low';saveEQ();W.setQuality('low');resize();}W.setSafe(lv);
+ SR.scene.environment=lv>=2?null:SR.env;SR.scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.needsUpdate=true;});});built='';
+ if(state==='lobby'&&LB.tab!=='maps')renderLobby();else{equipped();placeBike('world');}if(!$('setOv').hidden)renderSettings();DIAG.next=performance.now()+1500;}
+/* right after a frame is drawn: is it blank (almost all white, or one flat bright colour)? did any shader fail?
+   Each time it is blank, try the next fix: leave full screen, then safe graphics 1, then 2, then show the report. */
+function blankFrame(){const gl=renderer.getContext(),c=renderer.domElement,w=c.width,h=c.height,px=new Uint8Array(4);let white=0,lo=[255,255,255],hi=[0,0,0],sum=0;
+ for(const fx of[.2,.5,.8])for(const fy of[.3,.5,.7]){gl.readPixels(Math.floor(w*fx),Math.floor(h*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  if(px[0]>226&&px[1]>226&&px[2]>226)white++;for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],px[k]);hi[k]=Math.max(hi[k],px[k]);}sum+=px[0]+px[1]+px[2];}
+ const flat=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])<14;return white>=8||(flat&&sum/27>150);}
+function nextFix(why){DIAG.whites++;diagErr(why+' #'+DIAG.whites+' ('+state+')',true);
+ if(document.fullscreenElement){CTL.full='off';saveCTL();DIAG.tried.push('full screen off');try{document.exitFullscreen().catch(()=>{});}catch(_){}DIAG.next=performance.now()+1500;return;}
+ if(!W.safe){DIAG.tried.push('safe 1');setSafe(1);if(!hud.hidden)popup('Switched to safe graphics');return;}
+ if(!W.lite){DIAG.tried.push('safe 2');setSafe(2);return;}
+ report('blank','no');showDiag('The screen is still white');}
+function frameCheck(){const now=performance.now();
+ if(now>DIAG.progT){DIAG.progT=now+4000;try{for(const p of renderer.info.programs||[])if(p.diagnostics&&p.diagnostics.runnable===false&&!p.__hrSeen){p.__hrSeen=true;diagErr('Shader failed: '+String(p.diagnostics.programLog||p.diagnostics.vertexShader.log||p.diagnostics.fragmentShader.log||'').slice(0,160));report('shader',W.lite?'no':'trying safe');if(!W.lite){setSafe(W.safe?2:1);return;}}}catch(e){}}
+ if(!DIAG.next||now<DIAG.next)return;
+ /* while riding, look again every 12 s */
+ DIAG.next=(state==='play'||state==='count')?now+12000:0;
+ try{if(blankFrame())nextFix('Blank frame');else if(DIAG.whites&&!DIAG.okSent){DIAG.okSent=true;report('blank','fixed by '+(DIAG.tried[DIAG.tried.length-1]||'itself'));}}catch(e){}}
+/* send a short anonymous problem report to the game's database, so the owner can see which phones have trouble */
+function report(kind,fixed){if(DIAG.sent>=3||!window.HR_FIREBASE)return;DIAG.sent++;
+ const send=()=>{try{RT.D.push(rref('hr_diag'),{v:VERSION,t:RT.D.serverTimestamp(),kind,fixed:String(fixed||''),info:diagText().slice(0,2800)}).catch(()=>{});}catch(e){}};
+ if(RT)send();else rtInit().then(send).catch(()=>{});}
 /* ---------- per-frame ---------- */
 function update(dt){
  const Bk=BK(EQ.bike),manual=CTL.gas==='button';
@@ -674,7 +723,8 @@ function tick(dt){TILT.val+=(TILT.raw-TILT.val)*Math.min(1,dt*14);
 function loop(now){requestAnimationFrame(loop);let dt=(now-last)/1000;last=now;if(!(dt>0))dt=0;if(dt>.05)dt=.05;
  tick(dt);if(state!=='paused'){t+=dt;update(dt);}engine();
  if(state==='lobby'&&LB.tab!=='maps'){W.bendOn(false);renderer.toneMappingExposure=1.0;renderer.render(SR.scene,SR.cam);}
- else{W.bendOn(true);renderer.toneMappingExposure=W.exp||1;renderer.render(scene,camera);}}
+ else{W.bendOn(true);renderer.toneMappingExposure=W.exp||1;renderer.render(scene,camera);}
+ frameCheck();}
 function resize(){VW_=stage.clientWidth||innerWidth;VH_=stage.clientHeight||innerHeight;renderer.setSize(VW_,VH_,false);camera.aspect=VW_/VH_;camera.updateProjectionMatrix();}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);addEventListener('resize',resize);
 
@@ -741,6 +791,6 @@ $('bQuit').addEventListener('click',()=>toLobby());
 $('bPause').addEventListener('click',e=>{pause();e.currentTarget.blur();});
 $('bMute').addEventListener('click',e=>{setMute(!muted);e.currentTarget.blur();});
 
-fixEquip();equipped();applyCTL();muteIcon();resize();openLobby('bikes');requestAnimationFrame(loop);netInit();
-window.__hr={get state(){return state},get px(){return px},get speed(){return speed},get wheel(){return wheel},get tab(){return LB.tab},EQ,GUEST,NET,W,SR,CTL,TILT,LB,keys,wheelG,camera,cars,ATM,get bumpT(){return bumpT},VS,get dist(){return dist},set dist(v){dist=v},startRide,toLobby,openLobby,openSettings,applyCTL,lobbyStep};
+if(EQ.safe){W.setSafe(EQ.safe===true?1:EQ.safe);if(W.lite)SR.scene.environment=null;}fixEquip();equipped();applyCTL();muteIcon();resize();openLobby('bikes');DIAG.next=performance.now()+2500;requestAnimationFrame(loop);netInit();
+window.__hr={get state(){return state},get px(){return px},get speed(){return speed},get wheel(){return wheel},get tab(){return LB.tab},EQ,GUEST,NET,W,SR,CTL,TILT,LB,keys,wheelG,camera,cars,ATM,renderer,get bumpT(){return bumpT},VS,get dist(){return dist},set dist(v){dist=v},startRide,toLobby,openLobby,openSettings,applyCTL,lobbyStep};
 })();

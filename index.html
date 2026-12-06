@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Highway Rider">
 <meta name="description" content="3D bike racing: 8 bikes, 6 riders, 4 maps, day, night and rain. Collect coins, build your garage and climb the world leaderboard.">
 <link rel="manifest" href="manifest.webmanifest">
+<script>window.__hrErr=[];addEventListener('error',function(e){if(e&&e.message)window.__hrErr.push(e.message+' @ '+String(e.filename||'').split('/').pop()+':'+e.lineno)});</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Highway Rider</title>
@@ -253,6 +254,8 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
 .rinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;white-space:nowrap}
 @container (max-width:700px){.lvs{grid-template-columns:minmax(0,1fr)}.rbar{width:min(52%,420px)}}
 @container (max-height:460px){.lvs{padding:10px 12px;gap:12px}.vsdesc{font-size:13px}.vsacts{min-width:200px}.btn.vsq{min-height:52px;font-size:21px}.vsw{gap:10px}.vsp{padding:8px}.vsp .av{width:44px;height:44px}}
+#diag{position:absolute;left:10px;top:10px;z-index:20;width:min(460px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;padding:12px 14px;border-radius:14px;background:rgba(20,8,14,.95);border:2px solid #ff6b6b;color:#fff6ec;font:500 13px/1.4 Barlow,system-ui,sans-serif;text-align:left;-webkit-user-select:text;user-select:text}
+#diag b{font-size:15px}#diag pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:500 12px/1.35 ui-monospace,Menlo,monospace;color:#ffd7cf}#diag .row{justify-content:flex-start;gap:8px}
 /* settings */
 .setov{background:rgba(10,6,14,.82);padding:14px;text-align:left}
 .sbox{margin:auto;width:min(940px,100%);height:min(100%,620px);display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:22px;background:linear-gradient(180deg,#2b1736,#170d1e);border:2px solid rgba(255,246,236,.12);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -445,7 +448,8 @@ h2{font-size:clamp(28px,6cqw,42px);text-shadow:0 3px 0 var(--sun)}
         <p class="chelp">Tip: while riding, tap the camera button at the top to switch views.</p>
       </section>
       <section class="spane" data-sp="graphics" hidden>
-        <div class="orow" id="fullRow"><div><h4>Full screen when riding</h4><p>Hides the browser bars. Turn off if the screen goes blank</p></div><div class="seg" data-c="full"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+        <div class="orow" id="fullRow"><div><h4>Full screen when riding</h4><p>Hides the browser bars. On some phones it turns the screen white, so it starts off</p></div><div class="seg" data-c="full"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+        <div class="orow"><div><h4>Safe graphics</h4><p>Straight road look, no shadows. Use it if the screen goes white or blank</p></div><div class="ctl"><div class="seg" data-x="safe"><button data-v="off">Off</button><button data-v="on">On</button></div><button class="mini" id="bDiag" style="justify-self:start">Device info for a problem report</button></div></div>
         <div class="orow"><div><h4>Graphics quality</h4><p id="qHelp"></p></div><div class="seg" data-e="q"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
       </section>
       <section class="spane" data-sp="sound" hidden>

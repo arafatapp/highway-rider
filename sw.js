@@ -1,6 +1,6 @@
 // Highway Rider service worker: keeps the game files on the phone so it opens fast.
 // Code files always try the internet first so updates show up; big files come from the cache.
-const V = 'hr-v5-1';
+const V = 'hr-v5-3';
 const CORE = ['./', 'index.html', 'config.js', 'models.js', 'world.js', 'showroom.js', 'game.js', 'three.min.js', 'manifest.webmanifest',
   'russo-one-400.woff2', 'barlow-500.woff2', 'barlow-700.woff2', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {

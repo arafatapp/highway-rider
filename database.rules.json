@@ -22,6 +22,13 @@
           }
         }
       }
+    },
+    "hr_diag": {
+      ".read": false,
+      "$id": {
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['v','t','kind','info']) && newData.child('info').isString() && newData.child('info').val().length < 3000"
+      }
     }
   }
 }

@@ -11,7 +11,7 @@ function create(renderer){
  const es=new T.Scene();es.background=new T.Color(0x0a0810);
  [[7,1.4,0,6,0,0xffffff],[1.4,5,-6,2.2,2,0xffe4c8],[1.4,5,6,2.2,2,0xc8e4ff],[9,1,0,2.4,-7,0xff7a45],[9,.8,0,.6,7,0x6a5cff]].forEach(([w,h,x,y,z,c])=>{
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,1,0);es.add(m);});
- const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.03).texture;
+ const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.03).texture;S.env=scene.environment;
  /* floor with a ring grid */
  const ft=ctex(512,512,(g,w)=>{const c=w/2;g.fillStyle='#120e19';g.fillRect(0,0,w,w);g.strokeStyle='rgba(255,140,90,.10)';g.lineWidth=2;
   for(let r=40;r<c;r+=36){g.beginPath();g.arc(c,c,r,0,7);g.stroke();}g.strokeStyle='rgba(120,160,255,.07)';for(let k=0;k<24;k++){const a=k/24*Math.PI*2;g.beginPath();g.moveTo(c+Math.cos(a)*40,c+Math.sin(a)*40);g.lineTo(c+Math.cos(a)*c,c+Math.sin(a)*c);g.stroke();}});

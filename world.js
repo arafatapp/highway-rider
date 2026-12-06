@@ -8,6 +8,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.leng
    The bike stays at z=0 on a straight local road; the world ahead bends to follow the track.
    13 samples, 40 m apart (from 40 m behind to 440 m ahead), smoothed in the shader. */
 const BEND={uBX:{value:new Float32Array(13)},uBY:{value:new Float32Array(13)},uBendOn:{value:1}};
+let BEND_OFF=false;const BENT=new Set(),ALLM=new Set();/* safe graphics turns the bend off on phones that cannot draw it */
 const BEND_GLSL='uniform float uBX[13];uniform float uBY[13];uniform float uBendOn;\n'+
  /* Catmull-Rom weights in a fixed loop: no dynamic array indexing, so it compiles on every phone GPU */
  'float hrW(float x){x=abs(x);return x<1.0?(1.5*x-2.5)*x*x+1.0:(x<2.0?((-0.5*x+2.5)*x-4.0)*x+2.0:0.0);}\n'+
@@ -17,9 +18,9 @@ const PV='#include <project_vertex>',WV='#include <worldpos_vertex>',SV='vec4 mv
 const PV2='vec4 mvPosition = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nmvPosition = instanceMatrix * mvPosition;\n#endif\nvec4 hrW = modelMatrix * mvPosition;vec2 hrB = hrBend(hrW.z);hrW.x += hrB.x;hrW.y += hrB.y;\nmvPosition = viewMatrix * hrW;\ngl_Position = projectionMatrix * mvPosition;\n';
 const WV2='#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )\nvec4 worldPosition = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nworldPosition = instanceMatrix * worldPosition;\n#endif\nworldPosition = modelMatrix * worldPosition;\nvec2 hrB2 = hrBend(worldPosition.z);worldPosition.x += hrB2.x;worldPosition.y += hrB2.y;\n#endif\n';
 const SV2='vec4 hrC = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );vec2 hrB = hrBend(hrC.z);hrC.x += hrB.x;hrC.y += hrB.y;vec4 mvPosition = viewMatrix * hrC;';
-T.Material.prototype.onBeforeCompile=function(sh){if(this.userData&&this.userData.noBend)return;let v=sh.vertexShader;if(!v.includes(PV)&&!v.includes(SV))return;
+T.Material.prototype.onBeforeCompile=function(sh){ALLM.add(this);if(BEND_OFF||(this.userData&&this.userData.noBend))return;BENT.add(this);let v=sh.vertexShader;if(!v.includes(PV)&&!v.includes(SV))return;
  sh.vertexShader=BEND_GLSL+v.replace(PV,PV2).replace(WV,WV2).replace(SV,SV2);Object.assign(sh.uniforms,BEND);};
-T.Material.prototype.customProgramCacheKey=function(){return this.userData&&this.userData.noBend?'hr-flat':'hr-bend';};
+T.Material.prototype.customProgramCacheKey=function(){return BEND_OFF||(this.userData&&this.userData.noBend)?'hr-flat':'hr-bend';};
 const noBend=o=>o.traverse(m=>{if(m.material)[].concat(m.material).forEach(x=>{if(!x.userData.noBend){x.userData.noBend=true;x.needsUpdate=true;}});});
 
 /* track: straights, curves, sharp S-curves, and now and then a mountain road with climbs and drops */
@@ -235,7 +236,7 @@ function create(renderer,scene){
   roadMat.roughness=r?.28:.88;roadMat.envMapIntensity=r?1.3:.25;roadMat.color=C(MAPS[W.map].road).multiplyScalar(r?.62:1);
   W.grip=r?.88:1;if(rain)rain.visible=!!r;
   ridges.forEach(m=>{const hz=v('hor'),k=a.haze*(r?1.35:1)*(m.position.z>-420?.7:1);m.material.color=C(hexMix(m.userData.base,hz,Math.min(.9,k)).getHex());if(W.time==='night'&&!r)m.material.color.multiplyScalar(.35);});
-  if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,.02);scene.environment=envRT.texture;}
+  if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,.02);scene.environment=W.lite?null:envRT.texture;}
  function applyQuality(){const q=W.q,dpr=window.devicePixelRatio||1;
   renderer.setPixelRatio(q==='low'?1:q==='medium'?Math.min(dpr,1.5):Math.min(dpr,2));
   const sh=q!=='low';renderer.shadowMap.enabled=sh;renderer.shadowMap.type=q==='high'?T.PCFSoftShadowMap:T.PCFShadowMap;sun.castShadow=sh;
@@ -246,10 +247,15 @@ function create(renderer,scene){
  /* the track under the bike */
  const TK=makeTrack();W.s=0;W.kx=0;W.section=0;let ridgeLift=1;
  W.resetTrack=seed=>{TK.reset(seed);W.s=0;W.kx=0;W.section=0;};
- W.rel=dd=>{const s=W.s;return{x:TK.X(s+dd)-TK.X(s)-TK.HX(s)*dd,y:TK.Y(s+dd)-TK.Y(s)-TK.HY(s)*dd};};
- W.bendOn=on=>{BEND.uBendOn.value=on?1:0;};
+ W.rel=dd=>{if(BEND_OFF)return{x:0,y:0};const s=W.s;return{x:TK.X(s+dd)-TK.X(s)-TK.HX(s)*dd,y:TK.Y(s+dd)-TK.Y(s)-TK.HY(s)*dd};};
+ W.bendOn=on=>{BEND.uBendOn.value=on&&!BEND_OFF?1:0;};
+ /* safe graphics: 1 = straight-looking road; 2 = also no reflections and plain tone mapping (old phone GPUs) */
+ W.safe=false;W.lite=false;W.setSafe=lv=>{lv=Number(lv)||0;BEND_OFF=lv>=1;W.safe=lv>=1;W.lite=lv>=2;BEND.uBendOn.value=BEND_OFF?0:1;
+  renderer.toneMapping=W.lite?T.LinearToneMapping:T.ACESFilmicToneMapping;scene.environment=W.lite?null:(envRT?envRT.texture:null);
+  ALLM.forEach(m=>{m.needsUpdate=true;});BENT.clear();scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.needsUpdate=true;});});};
  function trackFrame(dt,d){W.s+=d;TK.ensure(W.s);const s=W.s,x0=TK.X(s),y0=TK.Y(s),hx=TK.HX(s),hy=TK.HY(s),bx=BEND.uBX.value,by=BEND.uBY.value;
   for(let j=0;j<13;j++){const dj=(j-1)*40,sj=Math.max(0,s+dj);bx[j]=TK.X(sj)-x0-hx*dj;by[j]=TK.Y(sj)-y0-hy*dj;}
+  if(BEND_OFF){W.kx=0;W.section=0;skyG.rotation.y=0;for(const m of ridges)m.scale.y=1;return;}
   W.kx=TK.K(s);W.section=TK.sec(s);skyG.rotation.y=Math.atan(hx)*.4;
   const lt=W.section===2?1.75:1;ridgeLift+=(lt-ridgeLift)*Math.min(1,dt*.6);for(const m of ridges)m.scale.y=ridgeLift;}
  W.setAtmos=(time,rn)=>{W.time=ATM[time]?time:'sunset';W.rain=!!rn;applyAtmos();};
