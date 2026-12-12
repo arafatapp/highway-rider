@@ -99,7 +99,7 @@ function clearAll(){while(cars.length)dropCar(cars.length-1);while(cans.length)d
 
 /* ---------- state ---------- */
 let VW_=1,VH_=1,state='lobby',prev='play',speed=0,px=0,vx=0,dist=0,score=0,nitro=60,boost=false,boostVis=0,camX=0,shake=0,t=0,orbit=0;
-const FPS={t:0,n:0,done:false};const SAFE_KMH=100;let secShown=0;/* under this speed a hit only slows the bike */
+const FPS={t:0,n:0,done:false};const MAXV=150;/* 540 km/h: the server keeps top speeds under 600 */const SAFE_KMH=150;let secShown=0;/* under this speed a hit only slows the bike */
 let bumpT=0,bumpTip=false,countT=0,lastN=0,crashT=0,crashDir=1,topSpd=0,nears=0,combo=0,lastNear=-9,spawnAcc=0,canAcc=0,coinAcc=0,rideCoins=0,hudT=0,wheel=0,wheT=0,rideT=0;
 const keys={l:false,r:false,b:false,n:false,g:false};
 const hud=$('hud'),pop=$('pop'),cd=$('cd');
@@ -127,7 +127,7 @@ function tiltStart(){if(!TILT.on){addEventListener('deviceorientation',onOri);TI
  setTimeout(()=>{if(!$('setOv').hidden)renderSettings();},1700);return pr;}
 let dragV=0,drag=null;
 function steerInput(){const kb=(keys.r?1:0)-(keys.l?1:0);if(kb)return kb;const m=steerMode();
- if(m==='tilt'&&TILT.on){const mx={low:.57,medium:.37,high:.24}[CTL.tiltSens]||.37;let v=(TILT.val-CTL.center)/mx;if(Math.abs(v)<.07)v=0;else v=(v-Math.sign(v)*.07)/.93;return Math.max(-1,Math.min(1,v));}
+ if(m==='tilt'&&TILT.on){const mx={low:.42,medium:.28,high:.18}[CTL.tiltSens]||.28;let v=(TILT.val-CTL.center)/mx;if(Math.abs(v)<.05)v=0;else v=(v-Math.sign(v)*.05)/.95;return Math.max(-1,Math.min(1,v));}
  if(m==='drag')return dragV;return 0;}
 function contentDX(dx,dy){const g=$('game');if(!g.classList.contains('rot'))return dx;return g.classList.contains('flip')?-dy:dy;}
 function cycleCam(){CTL.cam=CAMS[(CAMS.indexOf(CTL.cam)+1)%CAMS.length];saveCTL();popup('Camera: '+CAMN[CTL.cam]);}
@@ -145,7 +145,7 @@ function tone(f1,f2,dur,vol,type){if(!ac)return;const o=ac.createOscillator(),g=
 function noise(dur,f1,f2,q,vol,type){if(!ac)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime;s.buffer=noiseBuf;f.type=type||'bandpass';f.Q.value=q;f.frequency.setValueAtTime(f1,n);f.frequency.exponentialRampToValueAtTime(f2,n+dur);g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(vol,n+dur*.2);g.gain.exponentialRampToValueAtTime(.001,n+dur);s.connect(f);f.connect(g);g.connect(master);s.start(n);s.stop(n+Math.min(dur,.98)+.02);}
 W.onThunder=()=>{noise(.98,260,50,.6,1.1,'lowpass');};
 function engine(){if(!ac)return;const on=state==='play'||state==='count';const B=BK(EQ.bike),E=ENG[B.id]||ENG.scout;eO1.type=E[2];
- const r=Math.min(1.3,speed/B.top),gr=Math.min(5,Math.floor(r*5)),fr=r*5-gr,thr=keys.g||boost||CTL.gas!=='button'?1:.8;
+ const r=Math.min(2.2,speed/B.top),gr=Math.min(5,Math.floor(r*5)),fr=r*5-gr,thr=keys.g||boost||CTL.gas!=='button'?1:.8;
  const f=state==='count'?E[0]*.8+Math.sin(t*9)*4+(keys.g?E[0]*.5:0):(B.id==='neon'?E[0]+r*E[1]:E[0]+gr*E[0]*.14+fr*E[1])+(boost?18:0),n=ac.currentTime;
  eO1.frequency.setTargetAtTime(f,n,.04);eO2.frequency.setTargetAtTime(f*.5,n,.04);eF.frequency.setTargetAtTime(((B.id==='neon'?1500:500)+r*1400)*thr,n,.06);
  eG.gain.setTargetAtTime(on?((B.id==='neon'?.05:.1)+r*.07)*thr:0,n,.08);rainG.gain.setTargetAtTime(W.rain&&on?.07:0,n,.3);}
@@ -567,7 +567,7 @@ function renderVsPanel(){const on=signedIn();$('vsActs').hidden=!on;$('vsGuest')
  if(NET.mode==='off'){m.textContent=NET.why==='setup'?'Online play is not set up yet.':'No internet right now.';m.classList.add('err');}}
 
 /* ---------- problem report: errors and blank screens are shown instead of hidden ---------- */
-const VERSION='5.3';
+const VERSION='5.5';
 const DIAG={errs:[],next:0,whites:0,el:null,progT:0,tried:[],sent:0,okSent:false};
 function gpuInfo(){try{const gl=renderer.getContext();const ext=gl.getExtension('WEBGL_debug_renderer_info');
  return{gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),gl:renderer.capabilities.isWebGL2?'WebGL2':'WebGL1',vu:gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE)};}catch(e){return{gpu:'?',gl:'?',vu:'?',tex:'?'};}}
@@ -622,11 +622,12 @@ function update(dt){
   boost=keys.n&&nitro>.5;
   const lim=Bk.top*(boost?1.3:1),accel=!keys.b&&(boost||!manual||keys.g);
   /* the speed only goes down when you brake: after nitro or letting go of Speed, it stays */
-  if(keys.b)speed=Math.max(0,speed-30*dt);
-  else if(accel&&speed<lim)speed=Math.min(lim,speed+Bk.acc*(boost?2.4:1)*(1-.55*speed/lim)*dt);
+  if(keys.b)speed=Math.max(0,speed-100*dt);/* very strong brake */
+  else if(accel){if(speed<lim)speed=Math.min(lim,speed+Bk.acc*(boost?2.4:1)*(1-.55*speed/lim)*dt);
+   else if(boost||keys.g)speed=Math.min(MAXV,speed+Bk.acc*(boost?.9:.42)*dt);}/* past top speed it keeps rising while Speed or Nitro is held */
   if(boost)nitro=Math.max(0,nitro-dt*26/Bk.tank);
-  const lat=Bk.grip*W.grip*({slow:.8,normal:1,fast:1.2}[CTL.steerSpd]||1)*(.5+.5*Math.min(1,speed/40))*Math.min(1,(speed+3)/12);
-  vx+=(steer*lat-vx)*Math.min(1,dt*7*W.grip);const push=Math.max(-Bk.grip*.28,Math.min(Bk.grip*.28,speed*speed*W.kx*.07));/* curves push the bike outward */
+  const lat=Bk.grip*W.grip*({slow:1.05,normal:1.4,fast:1.8}[CTL.steerSpd]||1.4)*(.5+.5*Math.min(1,speed/40))*Math.min(1,(speed+3)/12)*(1+Math.max(0,speed-45)/110);
+  vx+=(steer*lat-vx)*Math.min(1,dt*11*W.grip);const push=Math.max(-Bk.grip*.28,Math.min(Bk.grip*.28,speed*speed*W.kx*.07));/* curves push the bike outward */
   px+=(vx-push)*dt;
   if(W.section!==secShown){secShown=W.section;if(W.section===2)popup('Mountain road!');else if(W.section===1)popup('Sharp curves ahead');}
   if(Math.abs(px)>XLIM){const sd=Math.sign(px);px=sd*XLIM;if(Math.sign(vx)===sd)vx=0;if(Math.abs(steer)>.3&&Math.sign(steer)===sd)shake=Math.max(shake,.05);}
@@ -680,11 +681,11 @@ function update(dt){
   if(p.m.position.y<.06){p.m.position.y=.06;p.v.y*=-.35;p.v.x*=.6;p.v.z*=.6;}p.m.rotation.x+=dt*8;p.m.rotation.y+=dt*6;if(p.life<=0)p.m.visible=false;}
 
  vsFrame(dt);
- boostVis+=((boost?1:0)-boostVis)*Math.min(1,dt*4);
+ boostVis+=((boost?1:speed>Bk.top*1.02?Math.min(.75,(speed-Bk.top)/40):0)-boostVis)*Math.min(1,dt*4);
  lineM.opacity=boostVis*.55;const showL=boostVis>.02;
  for(const L of lines){L.m.visible=showL;L.m.position.z+=speed*dt*1.8;L.m.position.x=camX+L.ox;if(L.m.position.z>8)setLine(L,false);}
 
- if(state!=='crash'&&state!=='over'){lean.rotation.z=-vx*.045-Math.max(-.35,Math.min(.35,speed*speed*W.kx*.006));bikeRoot.rotation.y=-vx*.012;}
+ if(state!=='crash'&&state!=='over'){lean.rotation.z=Math.max(-.62,Math.min(.62,-vx*.04-Math.max(-.35,Math.min(.35,speed*speed*W.kx*.006))));bikeRoot.rotation.y=Math.max(-.22,Math.min(.22,-vx*.01));}
  bikeRoot.position.x=px;bikeRoot.updateMatrixWorld(true);
  if(PB){PB.group.visible=!(bumpT>0&&Math.floor(bumpT*12)%2===1);for(const w of PB.wheels)w.rotation.x-=speed*dt/PB.R;PB.rider.visible=!(CTL.cam==='helmet'&&(state==='play'||state==='count'||state==='paused'));
   for(const h of PB.heads)h.visible=state==='lobby';headGlow.opacity=W.head*.85;tailGlow.opacity=Math.min(.8,.15+dark*.6);}
@@ -695,7 +696,7 @@ function update(dt){
   camera.position.set(Math.sin(a)*r,1.7,Math.cos(a)*r);camera.lookAt(0,.7,0);
   const f=asp<1?62:44;if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}
   camera.setViewOffset(VW_,VH_,asp>1.1?-VW_*.05:0,VH_*(asp<1?.2:.2),VW_,VH_);}
- else{camera.clearViewOffset();const pr=Math.max(0,Math.min(1,(1.2-asp)/.7)),sr=speed/80;
+ else{camera.clearViewOffset();const pr=Math.max(0,Math.min(1,(1.2-asp)/.7)),sr=Math.min(1.5,speed/80);
   camX+=(px*.72-camX)*Math.min(1,dt*4);
   const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake,cm=(state==='crash'||state==='over')&&CTL.cam==='helmet'?'chase':CTL.cam;let fov;
   if(cm==='helmet'&&PB){fov=76+pr*14+sr*8+boostVis*6;const hp=PB.seat.clone().add(new THREE.Vector3(0,.74,.1));PB.group.localToWorld(hp);
@@ -718,7 +719,7 @@ function update(dt){
 let last=performance.now();
 const dKnob=$('dKnob'),tKnob=$('tKnob');
 function tick(dt){TILT.val+=(TILT.raw-TILT.val)*Math.min(1,dt*14);
- if(!$('setOv').hidden&&SET.tab==='controls'&&CTL.steer==='tilt'){const mx={low:.57,medium:.37,high:.24}[CTL.tiltSens]||.37;tKnob.style.left=(50+Math.max(-1,Math.min(1,(TILT.val-CTL.center)/mx))*48)+'%';}
+ if(!$('setOv').hidden&&SET.tab==='controls'&&CTL.steer==='tilt'){const mx={low:.42,medium:.28,high:.18}[CTL.tiltSens]||.28;tKnob.style.left=(50+Math.max(-1,Math.min(1,(TILT.val-CTL.center)/mx))*48)+'%';}
  const m=steerMode();if(!hud.hidden&&(m==='drag'||m==='tilt'))dKnob.style.transform='translateX('+(steerInput()*61).toFixed(1)+'px)';}
 function loop(now){requestAnimationFrame(loop);let dt=(now-last)/1000;last=now;if(!(dt>0))dt=0;if(dt>.05)dt=.05;
  tick(dt);if(state!=='paused'){t+=dt;update(dt);}engine();
