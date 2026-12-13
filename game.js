@@ -13,7 +13,7 @@ const UA=navigator.userAgent||'';
 /* in-app browsers (Facebook, Messenger…) and Android WebViews: full screen there can leave a blank white screen */
 const IN_APP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat/i.test(UA),WEBVIEW=IN_APP||/; wv\)|Version\/4\.0 Chrome\//.test(UA);
 const WEAK=coarse&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
-const EQ=Object.assign({bike:'scout',rider:'rafi',paint:{},suit:{},map:'city',time:'sunset',rain:false,q:WEAK?'low':coarse?'medium':'high'},J('hr_eq',{}));
+const EQ=Object.assign({bike:'scout',rider:'arafat',paint:{},suit:{},map:'city',time:'sunset',rain:false,q:WEAK?'low':coarse?'medium':'high'},J('hr_eq',{}));
 const saveEQ=()=>S.set('hr_eq',JSON.stringify(EQ));
 if(EQ.v!==5){EQ.v=5;EQ.time='auto';EQ.rain='auto';saveEQ();}/* time of day and weather change by themselves on every ride */
 const ATM={time:'',rain:false};
@@ -177,7 +177,7 @@ const eco=()=>signedIn()?NET.me:GUEST;
 const myCoins=()=>Number(eco().coins)||0;
 const owns=(kind,id)=>{const it=kind==='bike'?BK(id):RD(id);if(it.id===id&&!it.price)return true;return(eco()[kind==='bike'?'bikes':'riders']||[]).includes(id);};
 const myBest=()=>signedIn()?Number(NET.me.best)||0:localBest;
-function fixEquip(){if(!owns('bike',EQ.bike))EQ.bike='scout';if(!owns('rider',EQ.rider))EQ.rider='rafi';}
+function fixEquip(){if(!owns('bike',EQ.bike))EQ.bike='scout';if(!owns('rider',EQ.rider))EQ.rider=RIDERS[0].id;}
 function coinText(){document.querySelectorAll('.coinv').forEach(e=>e.textContent=fmt(myCoins()));}
 
 /* ---------- screens ---------- */
@@ -218,7 +218,7 @@ function showOver(){state='over';hud.hidden=true;
 
 /* ---------- lobby: showroom with bikes, riders and maps ---------- */
 const LB={tab:'bikes',i:0,armed:false,armTO:0};
-const RIDER_TXT={rafi:'Easy-going city rider in a denim jacket.',nila:'Fast and calm. Her ponytail flies at top speed.',tiger:'Striped race suit. Lives for close calls.',shadow:'Night rider with a red visor and a spiked helmet.',rose:'Track champion in a bright race suit.',king:'Gold crown helmet and gold gloves. The legend.',arafat:'The creator of Highway Rider. Rides with his name on his back.'};
+const RIDER_TXT={rafi:'Easy-going city rider in a denim jacket.',nila:'Fast and calm. Her ponytail flies at top speed.',tiger:'Striped race suit. Lives for close calls.',shadow:'Night rider with a red visor and a spiked helmet.',rose:'Track champion in a bright race suit.',king:'Gold crown helmet and gold gloves. The legend.',arafat:'The creator of Highway Rider, in full 3D. Tap the magnifier to see his face.'};
 const lobbyList=()=>LB.tab==='riders'?RIDERS:BIKES;
 function openLobby(tab,keepPos){const prevTab=LB.tab;LB.tab=tab||LB.tab;state='lobby';hud.hidden=true;
  if(!keepPos||prevTab!==LB.tab||LB.tab==='maps'){LB.i=Math.max(0,lobbyList().findIndex(x=>x.id===(LB.tab==='riders'?EQ.rider:EQ.bike)));}
@@ -229,7 +229,7 @@ function swatches(el,label,cols,sel,onPick){el.textContent='';const l=document.c
 const COIN_SVG='<svg aria-hidden="true"><use href="#icCoin"/></svg>';
 function renderLobby(){const tab=LB.tab;
  document.querySelectorAll('.lnav button').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
- const maps=tab==='maps',vs=tab==='versus';$('lbot').hidden=maps||vs;$('lmaps').hidden=!maps;$('lvs').hidden=!vs;$('bPrev').hidden=$('bNext').hidden=maps||vs;
+ const maps=tab==='maps',vs=tab==='versus';$('lbot').hidden=maps||vs;$('lmaps').hidden=!maps;$('lvs').hidden=!vs;$('bPrev').hidden=$('bNext').hidden=maps||vs||lobbyList().length<2;
  renderChip();coinText();
  $('ltitle').hidden=maps;$('playSub').textContent='';if(maps){$('bZoom').hidden=true;SR.zoomOn=false;}
  if(maps){fixEquip();equipped();placeBike('world');renderMaps();return;}
@@ -237,15 +237,16 @@ function renderLobby(){const tab=LB.tab;
  const k=tab==='bikes'?'bike':'rider',list=lobbyList(),it=list[LB.i];LB.armed=false;clearTimeout(LB.armTO);$('lbot').classList.toggle('rider',k==='rider');
  const own=owns(k,it.id);
  if(own){if(k==='bike')EQ.bike=it.id;else EQ.rider=it.id;saveEQ();}
- const stars=Math.min(5,1+Math.floor(LB.i*4/(list.length-1)));$('sTier').textContent='★'.repeat(stars)+'☆'.repeat(5-stars);$('sTier').setAttribute('aria-label',stars+' of 5 stars');
+ const stars=list.length>1?Math.min(5,1+Math.floor(LB.i*4/(list.length-1))):5;$('sTier').textContent='★'.repeat(stars)+'☆'.repeat(5-stars);$('sTier').setAttribute('aria-label',stars+' of 5 stars');
  $('sName').textContent=it.name;$('sKind').textContent=(it.kind||'Rider')+' · '+(LB.i+1)+' of '+list.length;
  const pt=$('sPrice');pt.className='ptag'+(own?' own':'');if(own)pt.textContent='Yours';else if(it.price)pt.innerHTML=COIN_SVG+fmt(it.price);else pt.textContent='Free';
  if(k==='bike'){$('sStats').innerHTML=bar('Top speed',it.top/88,Math.round(it.top*3.6)+' km/h')+bar('Pickup',it.acc/15,Math.round(it.acc/15*100))+bar('Handling',it.grip/15.5,Math.round(it.grip/15.5*100))+bar('Nitro',it.tank/1.6,Math.round(it.tank/1.6*100));
   swatches($('sSw1'),'Paint',it.paints,EQ.paint[it.id]||0,i=>{EQ.paint[it.id]=i;saveEQ();renderLobby();});$('sSw2').textContent='';buildPlayer(it.id,EQ.rider);}
  else{$('sStats').textContent='';const p=document.createElement('p');p.className='sdesc';p.textContent=RIDER_TXT[it.id]||'';$('sStats').append(p);
   const sc=EQ.suit[it.id]||{s:0,h:0};
+  if(it.noColors){$('sSw1').textContent='';$('sSw2').textContent='';buildPlayer(EQ.bike,it.id);}else{
   swatches($('sSw1'),'Suit',it.suits,sc.s,i=>{EQ.suit[it.id]=Object.assign({s:0,h:0},EQ.suit[it.id],{s:i});saveEQ();renderLobby();});
-  swatches($('sSw2'),'Helmet',it.helms,sc.h,i=>{EQ.suit[it.id]=Object.assign({s:0,h:0},EQ.suit[it.id],{h:i});saveEQ();renderLobby();});buildPlayer(EQ.bike,it.id);}
+  swatches($('sSw2'),'Helmet',it.helms,sc.h,i=>{EQ.suit[it.id]=Object.assign({s:0,h:0},EQ.suit[it.id],{h:i});saveEQ();renderLobby();});buildPlayer(EQ.bike,it.id);}}
  placeBike('show');PB.rider.visible=k==='rider';for(const h of PB.heads)h.visible=false;
  SR.focusObj=k==='rider'?PB.rider.userData.head:null;$('bZoom').hidden=k!=='rider';if(k!=='rider')SR.zoomOn=false;$('bZoom').setAttribute('aria-pressed',SR.zoomOn);
  const b=$('bShopAct'),msg=$('sMsg');msg.textContent='';msg.classList.remove('err');b.disabled=false;b.hidden=own;
@@ -332,7 +333,7 @@ async function netInit(){const cfg=window.HR_FIREBASE;
  catch(e){NET.fb=null;NET.mode='off';NET.why='net';renderAcct();}}
 function importGuest(){const ok=id=>BIKES.some(b=>b.id===id)||RIDERS.some(r=>r.id===id);
  const uniq=(arr,base,isB)=>{const out=[base];for(const id of arr||[])if(ok(id)&&!out.includes(id)&&(isB?BIKES:RIDERS).some(x=>x.id===id))out.push(id);return out.slice(0,20);};
- return{coins:Math.max(0,Math.min(IMPORT_MAX,Math.floor(Number(GUEST.coins)||0))),bikes:uniq(GUEST.bikes,'scout',true),riders:uniq(GUEST.riders,'rafi',false)};}
+ return{coins:Math.max(0,Math.min(IMPORT_MAX,Math.floor(Number(GUEST.coins)||0))),bikes:uniq(GUEST.bikes,'scout',true),riders:['rafi']};}/* the server rules still expect the old starter rider in the list */
 async function onAuth(u){NET.user=u;NET.me=null;NET.err='';NET.rank=null;
  if(!u){NET.mode='ready';fixEquip();renderAcct();return;}
  NET.mode='loading';renderAcct();
@@ -567,7 +568,7 @@ function renderVsPanel(){const on=signedIn();$('vsActs').hidden=!on;$('vsGuest')
  if(NET.mode==='off'){m.textContent=NET.why==='setup'?'Online play is not set up yet.':'No internet right now.';m.classList.add('err');}}
 
 /* ---------- problem report: errors and blank screens are shown instead of hidden ---------- */
-const VERSION='5.5';
+const VERSION='6.0';
 const DIAG={errs:[],next:0,whites:0,el:null,progT:0,tried:[],sent:0,okSent:false};
 function gpuInfo(){try{const gl=renderer.getContext();const ext=gl.getExtension('WEBGL_debug_renderer_info');
  return{gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),gl:renderer.capabilities.isWebGL2?'WebGL2':'WebGL1',vu:gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE)};}catch(e){return{gpu:'?',gl:'?',vu:'?',tex:'?'};}}
@@ -792,6 +793,8 @@ $('bQuit').addEventListener('click',()=>toLobby());
 $('bPause').addEventListener('click',e=>{pause();e.currentTarget.blur();});
 $('bMute').addEventListener('click',e=>{setMute(!muted);e.currentTarget.blur();});
 
-if(EQ.safe){W.setSafe(EQ.safe===true?1:EQ.safe);if(W.lite)SR.scene.environment=null;}fixEquip();equipped();applyCTL();muteIcon();resize();openLobby('bikes');DIAG.next=performance.now()+2500;requestAnimationFrame(loop);netInit();
+function loadRiderModels(){if(!THREE.GLTFLoader)return;for(const r of RIDERS)if(r.glb){new THREE.GLTFLoader().load(r.glb,gl=>{try{HRM.setModel(r.id,gl);built='';
+  if(state==='lobby'&&!$('lobbyOv').hidden)renderLobby();else{equipped();placeBike(placed||'world');}if(VS.on&&VS.opp&&OPP.P)buildOpp(VS.opp);}catch(e){diagErr('Rider model: '+e.message,true);}},undefined,e=>diagErr('Rider model failed to load',true));}}
+if(EQ.safe){W.setSafe(EQ.safe===true?1:EQ.safe);if(W.lite)SR.scene.environment=null;}fixEquip();equipped();applyCTL();muteIcon();resize();openLobby('bikes');DIAG.next=performance.now()+2500;requestAnimationFrame(loop);netInit();loadRiderModels();
 window.__hr={get state(){return state},get px(){return px},get speed(){return speed},get wheel(){return wheel},get tab(){return LB.tab},EQ,GUEST,NET,W,SR,CTL,TILT,LB,keys,wheelG,camera,cars,ATM,renderer,get bumpT(){return bumpT},VS,get dist(){return dist},set dist(v){dist=v},startRide,toLobby,openLobby,openSettings,applyCTL,lobbyStep};
 })();

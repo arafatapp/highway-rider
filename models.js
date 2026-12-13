@@ -19,13 +19,7 @@ const BIKES=[
  {id:'viper',  name:'Viper 1000RR',kind:'Superbike', price:12000, top:80,acc:12,  grip:13.5,tank:1.2,paints:[0x2bd156,0xe0262f,0x1d4fd8,0x16161a]},
  {id:'neon',   name:'Neon X',      kind:'Electric',  price:20000, top:88,acc:15,  grip:15,  tank:1.5,paints:[0x2fd6ff,0xff3ad0,0x9dff3a,0xffb020]}];
 const RIDERS=[
- {id:'rafi',  name:'Rafi',  price:0,    f:false,suit:'jacket',second:0x2a3550,visor:0x1a2030,glove:0x2a2a2e,boot:0x5a3b26,extra:'',      suits:[0x2f5fd0,0xc0392b,0x2d8a4e,0x2b2b30,0xe67e22,0x7d3c98,0xd8d4cc,0x1abc9c],helms:[0x1d1d22,0xf2f0ea,0xc0392b,0x2f5fd0,0xf1c40f,0x16a085,0x8e44ad,0x7f8c8d]},
- {id:'nila',  name:'Nila',  price:600,  f:true, suit:'race',  second:0xf4f1ea,visor:0x0f3a4a,glove:0xf4f1ea,boot:0x1f1f24,extra:'tail',  suits:[0x18b5a8,0x2f5fd0,0x8e44ad,0xe74c3c,0x2b2b30,0xf39c12,0x27ae60,0xff6fa8],helms:[0xf4f1ea,0x18b5a8,0x1d1d22,0xff6fa8,0x2f5fd0,0xf1c40f,0x8e44ad,0xc0392b]},
- {id:'tiger', name:'Tiger', price:1500, f:false,suit:'race',  second:0x141414,visor:0xd4a531,glove:0x141414,boot:0x141414,extra:'stripes',suits:[0xff7a1a,0xf1c40f,0xe74c3c,0xeeeeee,0x2f5fd0,0x27ae60,0x8e44ad,0x16a085],helms:[0xff7a1a,0x141414,0xf1c40f,0xeeeeee,0xe74c3c,0x2f5fd0,0x27ae60,0x8e44ad]},
- {id:'shadow',name:'Shadow',price:3000, f:false,suit:'race',  second:0xd81e3a,visor:0xd81e3a,glove:0x111114,boot:0x111114,extra:'spikes', suits:[0x16151a,0x2b2b30,0x1b2a4a,0x3d0c12,0x0f3d2e,0x2c1a40,0x4a4a52,0x101820],helms:[0x16151a,0xd81e3a,0x2b2b30,0x6a6a72,0x1b2a4a,0x3d0c12,0xf2f0ea,0x8e44ad]},
- {id:'rose',  name:'Rose',  price:4500, f:true, suit:'race',  second:0xffffff,visor:0x3a1030,glove:0xffffff,boot:0xffffff,extra:'tail',  suits:[0xff5fa2,0xb36bff,0xff8a5c,0x5cc9ff,0xffffff,0xe74c3c,0xffd166,0x2b2b30],helms:[0xffffff,0xff5fa2,0xb36bff,0x2b2b30,0x5cc9ff,0xffd166,0xe74c3c,0x18b5a8]},
- {id:'king',  name:'King',  price:9000, f:false,suit:'race',  second:0xd4a531,visor:0x2a1f05,glove:0xd4a531,boot:0x1a1a1f,extra:'crown', suits:[0xf2f0ea,0x141414,0x6b1020,0x14235a,0x0f4d2e,0x3b1a5a,0xd4a531,0x7f8c8d],helms:[0xd4a531,0xf2f0ea,0x141414,0x6b1020,0x14235a,0x0f4d2e,0x3b1a5a,0xc0c0c8]},
- {id:'arafat',name:'Arafat',price:0,kind:'Creator',f:false,suit:'tee',second:0xeae5d8,visor:0x1a2030,glove:0x9c6b4c,boot:0x151518,extra:'face',tag:'ARAFAT',skin:0x9c6b4c,hair:0x120e0c,suits:[0x58595b,0x1d1d22,0xf2f0ea,0x24427a,0xa8262e,0x2d6b45,0x6b3f8e,0xd9792a],helms:[null,0x1d1d22,0xf2f0ea,0xc0392b,0x2f5fd0,0xf1c40f,0x16a085,0x7f8c8d]}];
+ {id:'arafat',name:'Arafat',price:0,kind:'Creator',f:false,suit:'tee',second:0xeae5d8,visor:0x1a2030,glove:0x9c6b4c,boot:0x151518,extra:'face',tag:'ARAFAT',skin:0x9c6b4c,hair:0x120e0c,suits:[0x58595b,0x1d1d22,0xf2f0ea,0x24427a,0xa8262e,0x2d6b45,0x6b3f8e,0xd9792a],helms:[null,0x1d1d22,0xf2f0ea,0xc0392b,0x2f5fd0,0xf1c40f,0x16a085,0x7f8c8d],glb:'arafat.glb',noColors:true}];
 
 /* ---------- shared materials ---------- */
 const M={
@@ -295,8 +289,64 @@ function decal(g,a,b,r1,r2,f0,f1,th0,thL,tex){const d=V(0,0,0).subVectors(b,a),L
  const geo=new T.CylinderGeometry(rb,ra,L*(f1-f0),20,1,true,th0,thL);
  const m=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,transparent:true,roughness:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
  m.position.copy(a).addScaledVector(d,(f0+f1)/2);m.quaternion.setFromUnitVectors(UP,d.clone().normalize());m.renderOrder=2;g.add(m);return m;}
+
+/* ---------- rider from a 3D model file (.glb with a Mixamo-style skeleton) ----------
+   The skeleton is posed on the bike (seat, bars, pegs) with simple two-bone reach,
+   then the skin is baked into plain meshes: no skinning at run time, works on every phone. */
+const GLB={};
+function setModel(id,gltf){const sc=gltf.scene,bones={},skins=[],mats=new Map();
+ sc.traverse(o=>{if(o.isBone){bones[o.name]=o;o.userData.p0=o.position.clone();o.userData.q0=o.quaternion.clone();}if(o.isSkinnedMesh)skins.push(o);});
+ for(const sk of skins){const m=sk.material;if(!mats.has(m)){const c=m.clone();c.skinning=false;c.envMapIntensity=.75;if(c.map)c.map.anisotropy=4;if(c.transparent)c.depthWrite=false;mats.set(m,c);}}
+ GLB[id]={sc,bones,skins,mats};}
+const _q1=new T.Quaternion(),_q2=new T.Quaternion(),_q3=new T.Quaternion(),X_AX=new T.Vector3(1,0,0);
+const wpos=b=>b.getWorldPosition(new T.Vector3());
+function rotW(b,axis,ang){_q1.setFromAxisAngle(axis,ang);b.getWorldQuaternion(_q2);b.parent.getWorldQuaternion(_q3);b.quaternion.copy(_q3.invert().multiply(_q1.multiply(_q2)));b.updateMatrixWorld(true);}
+function aimAt(b,childPos,target){const p=wpos(b),v0=childPos.clone().sub(p).normalize(),v1=target.clone().sub(p).normalize();if(v0.lengthSq()<1e-8||v1.lengthSq()<1e-8)return;
+ _q1.setFromUnitVectors(v0,v1);b.getWorldQuaternion(_q2);b.parent.getWorldQuaternion(_q3);b.quaternion.copy(_q3.invert().multiply(_q1.multiply(_q2)));b.updateMatrixWorld(true);}
+function reach2(a,b,c,target,pole){const A=wpos(a),Bp=wpos(b),C=wpos(c);const l1=A.distanceTo(Bp),l2=Bp.distanceTo(C);
+ const dv=target.clone().sub(A);const d=Math.max(1e-3,Math.min(dv.length(),(l1+l2)*.995));const dir=dv.normalize();
+ let pv=pole.clone().sub(A);pv.addScaledVector(dir,-pv.dot(dir));if(pv.lengthSq()<1e-8)pv.set(0,-1,0);pv.normalize();
+ const ca=Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))),sa=Math.sqrt(1-ca*ca);
+ const M=A.clone().addScaledVector(dir,l1*ca).addScaledVector(pv,l1*sa);aimAt(a,Bp,M);aimAt(b,wpos(c),A.clone().addScaledVector(dir,d));}
+function bakeSkin(sk,mat){sk.skeleton.update();const g=sk.geometry,pos=g.attributes.position,nor=g.attributes.normal,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+ const n=sk.skeleton.bones.length,bm=sk.skeleton.boneMatrices,K=[];const tm=new T.Matrix4();
+ for(let i=0;i<n;i++){K.push(new T.Matrix4().fromArray(bm,i*16).multiply(sk.bindMatrix));}
+ const P=new Float32Array(pos.count*3),N=new Float32Array(pos.count*3),e=new Float32Array(16);
+ for(let v=0;v<pos.count;v++){e.fill(0);const ws=[sw.getX(v),sw.getY(v),sw.getZ(v),sw.getW(v)],is=[si.getX(v),si.getY(v),si.getZ(v),si.getW(v)];
+  for(let k=0;k<4;k++){const w=ws[k];if(!w)continue;const ke=K[is[k]].elements;for(let q=0;q<16;q++)e[q]+=w*ke[q];}
+  const x=pos.getX(v),y=pos.getY(v),z=pos.getZ(v);P[v*3]=e[0]*x+e[4]*y+e[8]*z+e[12];P[v*3+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[v*3+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+  if(nor){const a=nor.getX(v),b=nor.getY(v),c=nor.getZ(v);let nx=e[0]*a+e[4]*b+e[8]*c,ny=e[1]*a+e[5]*b+e[9]*c,nz=e[2]*a+e[6]*b+e[10]*c;const l=Math.hypot(nx,ny,nz)||1;N[v*3]=nx/l;N[v*3+1]=ny/l;N[v*3+2]=nz/l;}}
+ const out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(P,3));if(nor)out.setAttribute('normal',new T.BufferAttribute(N,3));
+ if(g.attributes.uv)out.setAttribute('uv',g.attributes.uv);if(g.index)out.setIndex(g.index);out.computeBoundingSphere();
+ const m=new T.Mesh(out,mat);m.castShadow=true;m.renderOrder=mat.transparent?3:0;return m;}
+function glbRider(rd,pose){const M=GLB[rd.id],sc=M.sc,B=M.bones,g=new T.Group();
+ for(const k in B){const b=B[k];b.position.copy(b.userData.p0);b.quaternion.copy(b.userData.q0);}
+ sc.position.set(0,0,0);sc.rotation.set(0,Math.PI,0);sc.scale.setScalar(rd.glbScale||1);sc.updateMatrixWorld(true);
+ /* hips onto the seat */
+ sc.position.add(pose.seat.clone().add(V(0,.1,.03)).sub(wpos(B.Hips)));sc.updateMatrixWorld(true);
+ /* lean the back forward until the hands can reach the bars */
+ const sp=[B.Spine,B.Spine1,B.Spine2],rest=sp.map(b=>b.quaternion.clone());
+ const wrist=i=>pose.grips[i].clone().add(V(i?-.03:.03,.035,.07));
+ const arm=wpos(B.LeftArm).distanceTo(wpos(B.LeftForeArm))+wpos(B.LeftForeArm).distanceTo(wpos(B.LeftHand));
+ const setLean=a=>{sp.forEach((b,i)=>b.quaternion.copy(rest[i]));sc.updateMatrixWorld(true);sp.forEach(b=>rotW(b,X_AX,-a/3));};
+ let a=Math.max(0,Math.min(1.2,pose.lean));setLean(a);
+ while(a<1.35&&Math.max(wpos(B.LeftArm).distanceTo(wrist(0)),wpos(B.RightArm).distanceTo(wrist(1)))>arm*.93){a+=.05;setLean(a);}
+ rotW(B.Neck,X_AX,a*.45);rotW(B.Head,X_AX,a*.3);
+ /* arms to the grips (elbows out and down), hands wrap the bars */
+ const sides=[['Left',-1,0],['Right',1,1]];
+ for(const [s,sx,i] of sides){const S=wpos(B[s+'Arm']);reach2(B[s+'Arm'],B[s+'ForeArm'],B[s+'Hand'],wrist(i),S.clone().add(V(sx*.4,-.3,.18)));
+  const h=wpos(B[s+'Hand']);aimAt(B[s+'Hand'],wpos(B[s+'HandMiddle1']),h.clone().add(V(-sx*.12,-.42,-1).normalize()));
+  for(const f of['Index','Middle','Ring','Pinky'])for(let k=1;k<=3;k++){const fb=B[s+'Hand'+f+k];if(fb)rotW(fb,X_AX,-.55);}}
+ /* legs to the foot pegs (knees forward), toes forward */
+ for(const [s,sx,i] of sides){const Hp=wpos(B[s+'UpLeg']);reach2(B[s+'UpLeg'],B[s+'Leg'],B[s+'Foot'],pose.pegs[i].clone().add(V(0,.08,.07)),Hp.clone().add(V(sx*.22,0,-.7)));
+  const fp=wpos(B[s+'Foot']);aimAt(B[s+'Foot'],wpos(B[s+'ToeBase']),fp.clone().add(V(0,-.35,-1)));}
+ sc.updateMatrixWorld(true);
+ for(const sk of M.skins)g.add(bakeSkin(sk,M.mats.get(sk.material)));
+ const hm=new T.Object3D();hm.position.copy(wpos(B.Head)).add(V(0,.07,0));g.add(hm);g.userData.head=hm;
+ return g;}
 function buildRider(id,pose,suitHex,helmHex){
  const rd=RIDERS.find(r=>r.id===id)||RIDERS[0];
+ if(rd.glb&&GLB[rd.id]){try{return glbRider(rd,pose);}catch(e){GLB[rd.id].bad=true;delete GLB[rd.id];if(window.__hrErr)window.__hrErr.push('3D rider: '+e.message);}}
  const g=new T.Group();const f=rd.f;
  const suit=std(suitHex,{roughness:.55,metalness:.05}),sec=std(rd.second,{roughness:.45,metalness:rd.extra==='crown'?.8:.05});
  const tee=rd.suit==='tee',noHelm=helmHex==null,skin=tee?std(rd.skin,{roughness:.62}):null;
@@ -398,5 +448,5 @@ function buildVehicle(type,colHex){
  o.paint=pm;o.type=type;return o;}
 function pickArr(a){return a[Math.floor(Math.random()*a.length)];}
 
-window.HRM={BIKES,RIDERS,VCOL,buildBike,buildRider,buildVehicle,std,glow,C,M,pick:pickArr};
+window.HRM={BIKES,RIDERS,VCOL,buildBike,buildRider,buildVehicle,setModel,std,glow,C,M,pick:pickArr};
 })();
