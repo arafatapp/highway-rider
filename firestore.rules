@@ -6,7 +6,7 @@ service cloud.firestore {
     match /hr_players/{uid} {
       // Shop prices. Keep these the same as the prices in models.js.
       function prices() {
-        return {'scout': 0, 'volt': 800, 'blaze': 2000, 'fox': 3500, 'ghost': 5000, 'thunder': 7500, 'viper': 12000, 'neon': 20000,
+        return {'scout': 0, 'volt': 800, 'blaze': 2000, 'fox': 3500, 'ghost': 5000, 'thunder': 7500, 'viper': 12000, 'mamba': 16000, 'neon': 20000,
                 'rafi': 0, 'nila': 600, 'tiger': 1500, 'shadow': 3000, 'rose': 4500, 'king': 9000};
       }
       function shapeOk(d) {

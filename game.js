@@ -134,7 +134,7 @@ function cycleCam(){CTL.cam=CAMS[(CAMS.indexOf(CTL.cam)+1)%CAMS.length];saveCTL(
 
 /* ---------- sound ---------- */
 let ac=null,master,noiseBuf,eO1,eO2,eF,eG,rainG;
-const ENG={scout:[70,110,'sawtooth'],volt:[60,130,'sawtooth'],blaze:[62,150,'sawtooth'],fox:[55,115,'sawtooth'],ghost:[50,120,'sawtooth'],thunder:[30,52,'square'],viper:[68,175,'sawtooth'],neon:[150,650,'triangle']};
+const ENG={scout:[70,110,'sawtooth'],volt:[60,130,'sawtooth'],blaze:[62,150,'sawtooth'],fox:[55,115,'sawtooth'],ghost:[50,120,'sawtooth'],thunder:[30,52,'square'],viper:[68,175,'sawtooth'],mamba:[72,185,'sawtooth'],neon:[150,650,'triangle']};
 function initAudio(){if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.gain.value=muted?0:.55;master.connect(ac.destination);
  noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  eF=ac.createBiquadFilter();eF.type='lowpass';eF.frequency.value=700;eF.Q.value=4;eG=ac.createGain();eG.gain.value=0;
@@ -568,7 +568,7 @@ function renderVsPanel(){const on=signedIn();$('vsActs').hidden=!on;$('vsGuest')
  if(NET.mode==='off'){m.textContent=NET.why==='setup'?'Online play is not set up yet.':'No internet right now.';m.classList.add('err');}}
 
 /* ---------- problem report: errors and blank screens are shown instead of hidden ---------- */
-const VERSION='6.0';
+const VERSION='6.2';
 const DIAG={errs:[],next:0,whites:0,el:null,progT:0,tried:[],sent:0,okSent:false};
 function gpuInfo(){try{const gl=renderer.getContext();const ext=gl.getExtension('WEBGL_debug_renderer_info');
  return{gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),gl:renderer.capabilities.isWebGL2?'WebGL2':'WebGL1',vu:gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE)};}catch(e){return{gpu:'?',gl:'?',vu:'?',tex:'?'};}}
@@ -796,5 +796,5 @@ $('bMute').addEventListener('click',e=>{setMute(!muted);e.currentTarget.blur();}
 function loadRiderModels(){if(!THREE.GLTFLoader)return;for(const r of RIDERS)if(r.glb){new THREE.GLTFLoader().load(r.glb,gl=>{try{HRM.setModel(r.id,gl);built='';
   if(state==='lobby'&&!$('lobbyOv').hidden)renderLobby();else{equipped();placeBike(placed||'world');}if(VS.on&&VS.opp&&OPP.P)buildOpp(VS.opp);}catch(e){diagErr('Rider model: '+e.message,true);}},undefined,e=>diagErr('Rider model failed to load',true));}}
 if(EQ.safe){W.setSafe(EQ.safe===true?1:EQ.safe);if(W.lite)SR.scene.environment=null;}fixEquip();equipped();applyCTL();muteIcon();resize();openLobby('bikes');DIAG.next=performance.now()+2500;requestAnimationFrame(loop);netInit();loadRiderModels();
-window.__hr={get state(){return state},get px(){return px},get speed(){return speed},get wheel(){return wheel},get tab(){return LB.tab},EQ,GUEST,NET,W,SR,CTL,TILT,LB,keys,wheelG,camera,cars,ATM,renderer,get bumpT(){return bumpT},VS,get dist(){return dist},set dist(v){dist=v},startRide,toLobby,openLobby,openSettings,applyCTL,lobbyStep};
+window.__hr={get state(){return state},get PB(){return PB},get px(){return px},get speed(){return speed},get wheel(){return wheel},get tab(){return LB.tab},EQ,GUEST,NET,W,SR,CTL,TILT,LB,keys,wheelG,camera,cars,ATM,renderer,get bumpT(){return bumpT},VS,get dist(){return dist},set dist(v){dist=v},startRide,toLobby,openLobby,openSettings,applyCTL,lobbyStep};
 })();
