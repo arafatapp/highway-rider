@@ -9,6 +9,36 @@
 <meta name="apple-mobile-web-app-title" content="Highway Rider">
 <meta name="description" content="3D bike racing: 8 bikes, 6 riders, 4 maps, day, night and rain. Collect coins, build your garage and climb the world leaderboard.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="intro.jpg">
+<style id="introCss">
+#intro{position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .45s;touch-action:none}
+#intro.out{opacity:0;pointer-events:none}
+#intro .ip{position:relative;width:min(96vh,96vw);height:min(96vh,96vw);opacity:0}
+#intro .iz,#intro img,#intro .isw{position:absolute;inset:0;width:100%;height:100%}
+#intro img{display:block}
+#intro .isw{background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) no-repeat;background-size:260% 100%;background-position:130% 0;-webkit-mask-image:url(intro-mask.png);mask-image:url(intro-mask.png);-webkit-mask-size:100% 100%;mask-size:100% 100%;mix-blend-mode:screen}
+#intro .ifl{position:absolute;inset:0;background:radial-gradient(circle at 50% 72%,rgba(255,255,255,.95),rgba(255,40,30,.7) 22%,rgba(255,0,0,0) 55%);opacity:0;mix-blend-mode:screen;pointer-events:none}
+#intro .ig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,30,20,.55),rgba(150,0,0,.2) 45%,transparent 70%);opacity:0;mix-blend-mode:screen;pointer-events:none}
+#intro .iem{position:absolute;inset:0;pointer-events:none}
+#intro .iem i{position:absolute;bottom:-12px;border-radius:50%;background:#ff4a2a;box-shadow:0 0 6px 2px rgba(255,40,20,.8);opacity:0}
+#intro .isk{position:absolute;right:16px;bottom:12px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;color:rgba(255,255,255,.55);opacity:0}
+#intro.go .ip{animation:iIn 1s cubic-bezier(.16,.9,.25,1) .15s forwards,iShake .34s linear 1.12s}
+#intro.go .iz{animation:iKb 2.4s ease-out 1.15s forwards}
+#intro.go .ifl{animation:iFl .5s ease-out 1.08s}
+#intro.go .isw{animation:iSw .85s ease-in-out 1.35s,iSw .85s ease-in-out 2.45s}
+#intro.go .ig{animation:iGl 1.1s ease-in-out 1s infinite alternate}
+#intro.go .iem i{animation-name:iEm;animation-timing-function:linear;animation-fill-mode:forwards}
+#intro.go .isk{animation:iSk .4s 1s forwards}
+@keyframes iIn{0%{opacity:0;transform:scale(1.32);filter:brightness(2.6)}55%{opacity:1}100%{opacity:1;transform:scale(1);filter:brightness(1)}}
+@keyframes iShake{0%,100%{transform:translate(0,0)}15%{transform:translate(-9px,5px)}30%{transform:translate(8px,-6px)}45%{transform:translate(-6px,-3px)}60%{transform:translate(5px,4px)}80%{transform:translate(-2px,1px)}}
+@keyframes iKb{from{transform:scale(1)}to{transform:scale(1.055)}}
+@keyframes iFl{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}
+@keyframes iSw{from{background-position:130% 0}to{background-position:-30% 0}}
+@keyframes iGl{from{opacity:.12}to{opacity:.55}}
+@keyframes iEm{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-104vh)}}
+@keyframes iSk{to{opacity:1}}
+</style>
+
 <script>window.__hrErr=[];addEventListener('error',function(e){if(e&&e.message)window.__hrErr.push(e.message+' @ '+String(e.filename||'').split('/').pop()+':'+e.lineno)});</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -35,6 +65,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="ip"><div class="iz"><img src="intro.jpg" alt=""><div class="isw"></div></div></div><div class="ig"></div><div class="ifl"></div><div class="iem"></div><div class="isk">TAP TO SKIP</div></div>
+<script>(function(){var d=document.getElementById('intro'),im=d.querySelector('img'),done=0,st=0,hold=/introhold/.test(location.hash);
+function end(f){if(done)return;done=1;d.classList.add('out');setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},f?300:520);}
+function go(){if(st||done)return;st=1;var e=d.querySelector('.iem');for(var i=0;i<24;i++){var s=document.createElement('i'),z=2+Math.random()*4;s.style.left=(4+Math.random()*92)+'%';s.style.width=s.style.height=z+'px';s.style.setProperty('--dx',(Math.random()*80-40)+'px');s.style.animationDelay=(.7+Math.random()*2)+'s';s.style.animationDuration=(1.6+Math.random()*1.4)+'s';e.appendChild(s);}
+ d.classList.add('go');if(!hold)setTimeout(end,3400);}
+window.__introEnd=end;
+if(im.complete&&im.naturalWidth)go();else{im.onload=go;im.onerror=function(){end(1)};}
+if(!hold)setTimeout(function(){if(!st)end(1)},2500);
+d.addEventListener('pointerdown',function(){end(1)});})();</script>
 <div id="game">
 <script>
 window.hrFlip=false;try{window.hrFlip=localStorage.getItem('hr_flip')==='1'}catch(e){}
